@@ -413,13 +413,14 @@ html[data-ui-theme="dark"] body.ui-premium .modal-content { background: rgba(26,
 /* File picker: the chosen tiles must stand out. The glass card border/shadow above are !important and had hidden the
    theme's own "selected" look, so the selected state is restated here with a clear ring and a tick. */
 body.ui-premium .card-file.active, body.ui-premium .card-file.selected, body.ui-premium .aiz-uploader-select.active,
-body.ui-premium .aiz-uploader-select.selected {
+body.ui-premium .aiz-uploader-select.selected, body.ui-premium .aiz-uploader-select.ui-picked {
   border-color: var(--ember) !important;
   box-shadow: 0 0 0 3px rgba(250, 115, 25, .38), 0 12px 26px rgba(250, 115, 25, .22) !important;
   background-color: rgba(250, 115, 25, .07) !important;
 }
 body.ui-premium .card-file.active::after, body.ui-premium .card-file.selected::after,
-body.ui-premium .aiz-uploader-select.active::after, body.ui-premium .aiz-uploader-select.selected::after {
+body.ui-premium .aiz-uploader-select.active::after, body.ui-premium .aiz-uploader-select.selected::after,
+body.ui-premium .aiz-uploader-select.ui-picked::after {
   content: "\2713"; position: absolute; top: 8px; right: 8px; z-index: 5; width: 26px; height: 26px;
   display: grid; place-items: center; border-radius: 50%; font: 700 15px/1 sans-serif; color: #fff;
   background: linear-gradient(135deg, var(--ember-hi), var(--ember-lo)); box-shadow: 0 4px 10px rgba(250, 115, 25, .45);

@@ -89,6 +89,40 @@
     }
   });
 
+
+  // 1e. file picker: mark the chosen tiles, whatever class the theme uses for "selected" ------------------------------
+  // Tiles that differ from the rest are the chosen ones; the "N files selected" counter in the picker's footer says how
+  // many to expect, which settles the cases where the chosen tiles are the majority.
+  safe(function () {
+    var queued = false, busy = false;
+    function signature(el) {
+      var c = Array.prototype.filter.call(el.classList, function (x) { return x !== 'ui-picked'; }).sort().join(' ');
+      return c + '|' + (el.getAttribute('aria-selected') || '') + '|' + (el.getAttribute('data-selected') || '');
+    }
+    function mark() {
+      queued = false;
+      var tiles = document.querySelectorAll('.aiz-uploader-select');
+      if (!tiles.length) return;
+      busy = true;
+      var groups = {};
+      tiles.forEach(function (t) { var k = signature(t); (groups[k] = groups[k] || []).push(t); });
+      var keys = Object.keys(groups), picked = [];
+      var counter = document.querySelector('.aiz-uploader-selected');
+      var n = counter ? parseInt((counter.textContent.match(/\d+/) || [''])[0], 10) : NaN;
+      var bySize = keys.filter(function (k) { return groups[k].length === n; });
+      if (n > 0 && bySize.length === 1 && !(keys.length === 1 && n !== tiles.length)) {
+        picked = groups[bySize[0]];                                   // the one group that matches the counter
+      } else if (keys.length > 1 && n !== 0) {
+        keys.sort(function (a, b) { return groups[b].length - groups[a].length; });
+        keys.slice(1).forEach(function (k) { picked = picked.concat(groups[k]); }); // the tiles unlike the majority
+      }
+      tiles.forEach(function (t) { t.classList.toggle('ui-picked', picked.indexOf(t) !== -1); });
+      busy = false;
+    }
+    function queue() { if (!queued && !busy) { queued = true; requestAnimationFrame(mark); } }
+    new MutationObserver(function () { queue(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'data-selected'] });
+  });
+
   // 2. staggered reveal ---------------------------------------------------------------------------------------
   safe(function () {
     if (reduce) return;
