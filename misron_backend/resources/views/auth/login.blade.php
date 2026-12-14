@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>try{var t=localStorage.getItem('ui-theme');document.documentElement.setAttribute('data-ui-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-ui-theme','dark')}</script>
+    <script>try{var t=localStorage.getItem('ui-theme');document.documentElement.setAttribute('data-ui-theme',t==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-ui-theme','light')}</script>
     <style>
         :root{--ember:#fa7319;--ember-hi:#ff9447;--ember-lo:#e0600c;--ease:cubic-bezier(.2,.8,.2,1);
             --bg:#070708;--panel:rgba(22,22,25,.62);--line:rgba(255,255,255,.10);--text:#f5f1ec;--muted:#a59d94;--field:rgba(255,255,255,.05);--shadow:0 30px 80px rgba(0,0,0,.55)}
@@ -52,9 +52,9 @@
         /* ---------- form side ---------- */
         .side{position:relative;display:grid;place-items:center;padding:32px}
         .side::before{content:"";position:absolute;inset:0;background:radial-gradient(520px 340px at 80% 10%,rgba(250,115,25,.14),transparent 70%);pointer-events:none}
-        .card{position:relative;width:min(440px,100%);padding:40px 36px;border-radius:28px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);animation:rise .8s var(--ease) both}
+        .card{position:relative;width:min(440px,100%);padding:40px 36px;border-radius:28px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);animation:rise .85s var(--ease) both}
         .card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(250,115,25,.7),transparent 35%,transparent 65%,rgba(250,115,25,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-        @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.98)}}
+        @keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(10px)}}
         .card.shake{animation:shake .5s}
         @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
         .mlogo{display:none;margin-bottom:22px}
