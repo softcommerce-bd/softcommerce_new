@@ -425,3 +425,17 @@ body.ui-premium .aiz-uploader-select.ui-picked::after {
   display: grid; place-items: center; border-radius: 50%; font: 700 15px/1 sans-serif; color: #fff;
   background: linear-gradient(135deg, var(--ember-hi), var(--ember-lo)); box-shadow: 0 4px 10px rgba(250, 115, 25, .45);
 }
+
+/* The same selected look when the theme flags the box around the card (".selected" / ".active" on the wrapper). */
+body.ui-premium .aiz-file-box-wrap.selected .card-file, body.ui-premium .aiz-file-box-wrap.active .card-file,
+body.ui-premium .aiz-file-box.selected .card-file, body.ui-premium .aiz-file-box.active .card-file {
+  border-color: var(--ember) !important;
+  box-shadow: 0 0 0 3px rgba(250, 115, 25, .38), 0 12px 26px rgba(250, 115, 25, .22) !important;
+  background-color: rgba(250, 115, 25, .07) !important;
+}
+body.ui-premium .aiz-file-box-wrap.selected .card-file::after, body.ui-premium .aiz-file-box-wrap.active .card-file::after,
+body.ui-premium .aiz-file-box.selected .card-file::after, body.ui-premium .aiz-file-box.active .card-file::after {
+  content: "\2713"; position: absolute; top: 8px; right: 8px; z-index: 5; width: 26px; height: 26px;
+  display: grid; place-items: center; border-radius: 50%; font: 700 15px/1 sans-serif; color: #fff;
+  background: linear-gradient(135deg, var(--ember-hi), var(--ember-lo)); box-shadow: 0 4px 10px rgba(250, 115, 25, .45);
+}

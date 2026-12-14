@@ -95,9 +95,13 @@
   // many to expect, which settles the cases where the chosen tiles are the majority.
   safe(function () {
     var queued = false, busy = false;
+    function classesOf(el) {
+      return el ? Array.prototype.filter.call(el.classList, function (x) { return x !== 'ui-picked'; }).sort().join(' ') : '';
+    }
+    // The theme may flag the chosen file on the card itself or on the boxes around it, so all of them count.
     function signature(el) {
-      var c = Array.prototype.filter.call(el.classList, function (x) { return x !== 'ui-picked'; }).sort().join(' ');
-      return c + '|' + (el.getAttribute('aria-selected') || '') + '|' + (el.getAttribute('data-selected') || '');
+      var wrap = el.closest('.aiz-file-box-wrap'), box = el.closest('.aiz-file-box');
+      return classesOf(el) + '|' + classesOf(box) + '|' + classesOf(wrap) + '|' + (el.getAttribute('aria-selected') || '') + '|' + (el.getAttribute('data-selected') || '');
     }
     function mark() {
       queued = false;
