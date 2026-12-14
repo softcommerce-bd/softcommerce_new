@@ -256,7 +256,7 @@ body.ui-premium .progress-bar { background: linear-gradient(90deg, var(--ember-h
 body.ui-premium .custom-control-input:checked ~ .custom-control-label::before, body.ui-premium .aiz-square-check input:checked ~ span:before { background-color: var(--ember); border-color: var(--ember); }
 
 /* ============ motion ============ */
-@keyframes ui-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes ui-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 body.ui-premium .ui-reveal { animation: ui-rise .55s var(--ui-ease) both; animation-delay: calc(var(--ui-i, 0) * 50ms); }
 
@@ -584,23 +584,29 @@ body.ui-premium .progress-bar { background: var(--ember); }
 html { scroll-behavior: smooth; }
 body.ui-premium, body.ui-premium .card, body.ui-premium .aiz-topbar, body.ui-premium .form-control { transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
 
-/* Page to page: the menu and top bar stay put; only the content blur-fades in (Chrome/Edge). */
-@view-transition { navigation: auto; }
-body.ui-premium .aiz-sidebar-wrap { view-transition-name: ui-sidebar; }
-body.ui-premium .aiz-topbar { view-transition-name: ui-topbar; }
-::view-transition-group(ui-sidebar), ::view-transition-group(ui-topbar) { animation-duration: 0s; }
-::view-transition-old(root) { animation: ui-vt-out .16s ease both; }
-::view-transition-new(root) { animation: ui-vt-in .34s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes ui-vt-out { to { opacity: 0; filter: blur(3px); } }
-@keyframes ui-vt-in { from { opacity: 0; filter: blur(5px); transform: translateY(6px); } }
-/* other browsers: the same arrival, played by the page itself (no fill-forwards: a lingering filter would trap popups) */
-@supports not (view-transition-name: none) {
-  body.ui-premium .aiz-main-content { animation: ui-page-in .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+/* Page to page, the calm way (all browsers): the current page eases out, the next one eases in slowly and its cards
+   rise one after another. Opacity and a small lift only: no blur, so it stays smooth on any screen. */
+/* --ui-flow scales how slow the arrival is: 1 = default, 1.4 = slower and softer, .7 = quicker */
+body.ui-premium { --ui-flow: 1; }
+body.ui-premium .aiz-main-content { animation: ui-page-in calc(.55s * var(--ui-flow)) cubic-bezier(.22, .61, .36, 1) backwards; }
+@keyframes ui-page-in { from { opacity: 0; } }
+body.ui-premium .aiz-main-content, body.ui-premium .aiz-main-wrapper { transition: opacity .26s cubic-bezier(.4, 0, .6, 1); }
+body.ui-premium.ui-leaving .aiz-main-content { opacity: 0; }
+/* the menu answers at once: the clicked item takes the highlight while the page changes */
+body.ui-premium .aiz-side-nav-link.ui-pending {
+  background: var(--ember) !important; box-shadow: 0 8px 18px -10px rgba(250, 115, 25, .85);
 }
-@keyframes ui-page-in { from { opacity: 0; filter: blur(4px); transform: translateY(8px); } }
-body.ui-premium .ui-reveal { animation: ui-rise .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--ui-i, 0) * 45ms); }
+body.ui-premium .aiz-side-nav-link.ui-pending, body.ui-premium .aiz-side-nav-link.ui-pending .aiz-side-nav-text, body.ui-premium .aiz-side-nav-link.ui-pending svg { color: #fff !important; }
+/* thin progress line under the very top while the next page loads */
+body.ui-premium::after {
+  content: ""; position: fixed; left: 0; top: 0; height: 2px; width: 0; z-index: 99998; pointer-events: none;
+  background: linear-gradient(90deg, var(--ember), #ffb27a); opacity: 0; transition: width .2s linear, opacity .3s;
+}
+body.ui-premium.ui-leaving::after { opacity: 1; width: 78%; transition: width 2.4s cubic-bezier(.1, .7, .2, 1), opacity .2s; }
+body.ui-premium .ui-reveal { animation: ui-rise calc(.75s * var(--ui-flow)) cubic-bezier(.22, .61, .36, 1) backwards; animation-delay: calc((120ms + var(--ui-i, 0) * 70ms) * var(--ui-flow)); }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  body.ui-premium .aiz-main-content, body.ui-premium .ui-reveal { animation: none; }
+  body.ui-premium.ui-leaving .aiz-main-content { opacity: 1; }
   html { scroll-behavior: auto; }
 }
 

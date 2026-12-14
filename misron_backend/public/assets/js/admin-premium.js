@@ -172,6 +172,42 @@
     });
   });
 
+
+  // 1g. page changes feel like one flow: the menu answers at once, the page eases out, a thin line shows progress, and the
+  //     menu keeps its scroll position so it does not jump when the next page opens -----------------------------------------
+  safe(function () {
+    var calm = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var nav = document.querySelector('.aiz-side-nav-wrap') || document.querySelector('.aiz-sidebar');
+    // restore the menu's scroll before the first paint of the new page
+    try {
+      var saved = sessionStorage.getItem('ui-nav-scroll');
+      if (nav && saved !== null) nav.scrollTop = parseInt(saved, 10) || 0;
+    } catch (e) {}
+    function rememberScroll() { try { if (nav) sessionStorage.setItem('ui-nav-scroll', String(nav.scrollTop)); } catch (e) {} }
+    window.addEventListener('pagehide', rememberScroll);
+    // coming back with the Back button must not show the half-faded page
+    window.addEventListener('pageshow', function () { document.body.classList.remove('ui-leaving'); });
+    if (!calm) return;
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-toggle') || a.hasAttribute('onclick') ||
+          a.classList.contains('confirm-delete') || a.closest('.modal, .dropdown-menu, .aiz-uploader-all, .bootstrap-select')) return;
+      var href = a.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return;
+      var url; try { url = new URL(a.href, location.href); } catch (x) { return; }
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      e.preventDefault();
+      rememberScroll();
+      if (a.classList.contains('aiz-side-nav-link')) {
+        document.querySelectorAll('.aiz-side-nav-link.active').forEach(function (n) { n.classList.remove('active'); });
+        a.classList.add('ui-pending');
+      }
+      document.body.classList.add('ui-leaving');
+      setTimeout(function () { location.href = url.href; }, 230);
+    });
+  });
+
   // 2. staggered reveal ---------------------------------------------------------------------------------------
   safe(function () {
     if (reduce) return;
