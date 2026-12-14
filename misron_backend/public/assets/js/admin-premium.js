@@ -146,6 +146,32 @@
     new MutationObserver(function () { queue(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'data-selected'] });
   });
 
+
+  // 1f. support aid: Ctrl+Shift+U shows how the open file picker describes its tiles (nothing is sent anywhere) --------
+  safe(function () {
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey && e.shiftKey && (e.key === 'U' || e.key === 'u'))) return;
+      var old = document.getElementById('ui-support-panel'); if (old) { old.remove(); return; }
+      var tiles = document.querySelectorAll('.aiz-uploader-select'), first = tiles[0], lines = [];
+      lines.push('skin: picker-v8-diag');
+      lines.push('tiles: ' + tiles.length + ' | marked by skin: ' + document.querySelectorAll('.ui-picked').length);
+      try { lines.push('AIZ.uploader.data.selected: ' + JSON.stringify(window.AIZ && window.AIZ.uploader && window.AIZ.uploader.data && window.AIZ.uploader.data.selected)); } catch (x) { lines.push('AIZ data: unreadable'); }
+      var c = document.querySelector('.aiz-uploader-selected'); lines.push('counter: ' + (c ? c.textContent.trim() : 'none'));
+      if (first) {
+        lines.push('first tile: ' + first.outerHTML.replace(/\s+/g, ' ').slice(0, 420));
+        var chain = [], n = first; for (var i = 0; i < 4 && n; i++, n = n.parentElement) chain.push(n.tagName.toLowerCase() + '.' + (n.className + '').replace(/\s+/g, '.'));
+        lines.push('parents: ' + chain.join(' < '));
+        var odd = Array.prototype.filter.call(tiles, function (t) { return t.className !== first.className; })[0];
+        if (odd) lines.push('a tile with different classes: ' + odd.className);
+      } else { lines.push('no picker tiles on this page'); }
+      var box = document.createElement('div'); box.id = 'ui-support-panel';
+      box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;max-width:min(720px,94vw);max-height:60vh;overflow:auto;background:#111;color:#f5f1ec;font:12px/1.5 monospace;padding:12px 14px;border-radius:10px;white-space:pre-wrap;word-break:break-all;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+      box.textContent = lines.join('\n') + '\n\n(click here to close)';
+      box.addEventListener('click', function () { box.remove(); });
+      document.body.appendChild(box);
+    });
+  });
+
   // 2. staggered reveal ---------------------------------------------------------------------------------------
   safe(function () {
     if (reduce) return;
