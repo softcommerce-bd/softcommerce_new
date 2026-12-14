@@ -103,27 +103,46 @@
       var wrap = el.closest('.aiz-file-box-wrap'), box = el.closest('.aiz-file-box');
       return classesOf(el) + '|' + classesOf(box) + '|' + classesOf(wrap) + '|' + (el.getAttribute('aria-selected') || '') + '|' + (el.getAttribute('data-selected') || '');
     }
+    // Best source: the picker's own list of chosen file ids (AIZ.uploader.data.selected) against each tile's data-value.
+    function chosenIds() {
+      try {
+        var sel = window.AIZ && window.AIZ.uploader && window.AIZ.uploader.data && window.AIZ.uploader.data.selected;
+        return Array.isArray(sel) ? sel.map(String) : null;
+      } catch (e) { return null; }
+    }
     function mark() {
       queued = false;
       var tiles = document.querySelectorAll('.aiz-uploader-select');
       if (!tiles.length) return;
       busy = true;
-      var groups = {};
-      tiles.forEach(function (t) { var k = signature(t); (groups[k] = groups[k] || []).push(t); });
-      var keys = Object.keys(groups), picked = [];
-      var counter = document.querySelector('.aiz-uploader-selected');
-      var n = counter ? parseInt((counter.textContent.match(/\d+/) || [''])[0], 10) : NaN;
-      var bySize = keys.filter(function (k) { return groups[k].length === n; });
-      if (n > 0 && bySize.length === 1 && !(keys.length === 1 && n !== tiles.length)) {
-        picked = groups[bySize[0]];                                   // the one group that matches the counter
-      } else if (keys.length > 1 && n !== 0) {
-        keys.sort(function (a, b) { return groups[b].length - groups[a].length; });
-        keys.slice(1).forEach(function (k) { picked = picked.concat(groups[k]); }); // the tiles unlike the majority
+      var picked = [], ids = chosenIds();
+      var hasValue = tiles[0].hasAttribute('data-value') || (window.jQuery && window.jQuery(tiles[0]).data('value') !== undefined);
+      if (ids && hasValue) {
+        tiles.forEach(function (t) {
+          var v = t.getAttribute('data-value');
+          if (v === null && window.jQuery) v = window.jQuery(t).data('value');
+          if (ids.indexOf(String(v)) !== -1) picked.push(t);
+        });
+      } else {
+        // Fallback: tiles that differ from the rest are the chosen ones; the counter says how many to expect.
+        var groups = {};
+        tiles.forEach(function (t) { var k = signature(t); (groups[k] = groups[k] || []).push(t); });
+        var keys = Object.keys(groups);
+        var counter = document.querySelector('.aiz-uploader-selected');
+        var n = counter ? parseInt((counter.textContent.match(/\d+/) || [''])[0], 10) : NaN;
+        var bySize = keys.filter(function (k) { return groups[k].length === n; });
+        if (n > 0 && bySize.length === 1 && !(keys.length === 1 && n !== tiles.length)) {
+          picked = groups[bySize[0]];
+        } else if (keys.length > 1 && n !== 0) {
+          keys.sort(function (x, y) { return groups[y].length - groups[x].length; });
+          keys.slice(1).forEach(function (k) { picked = picked.concat(groups[k]); });
+        }
       }
       tiles.forEach(function (t) { t.classList.toggle('ui-picked', picked.indexOf(t) !== -1); });
       busy = false;
     }
     function queue() { if (!queued && !busy) { queued = true; requestAnimationFrame(mark); } }
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.aiz-uploader-select, .aiz-uploader-selected-clear, [data-toggle="aizUploaderAddSelected"]')) setTimeout(queue, 30); }, true);
     new MutationObserver(function () { queue(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'data-selected'] });
   });
 
