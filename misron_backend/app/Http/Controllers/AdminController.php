@@ -128,6 +128,7 @@ class AdminController extends Controller
     private function getSales($date, $type, $filter)
     {
         $query = Order::select(DB::raw('COALESCE(SUM(grand_total),0) as total'))
+            ->where('orders.delivery_status', 'delivered')
             ->leftJoin('users', 'orders.seller_id', '=', 'users.id')
             ->when($type === 'seller', fn($q) => $q->where('users.user_type', 'seller'))
             ->when($type === 'admin', fn($q) => $q->where('users.user_type', 'admin'));
@@ -566,7 +567,7 @@ class AdminController extends Controller
 
             $data = Order::whereYear('created_at', $month->year)
                     ->whereMonth('created_at', $month->month)
-                    ->where('delivery_status', '!=', 'cancelled')
+                    ->where('delivery_status', 'delivered')
                     ->select(
                         DB::raw('COUNT(DISTINCT COALESCE(user_id, guest_id)) as customers'),
                         DB::raw('SUM(grand_total) as revenue')

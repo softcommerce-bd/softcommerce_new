@@ -490,5 +490,11 @@ class SmartQrTest extends InventoryTestCase
         $page = $this->actingAs($this->owner)->get(route('admin.dashboard'))->assertOk();
         $this->assertSame(1, (int) $page->viewData('order_this_month'));
         $this->assertEquals(100.0, (float) $page->viewData('sale_this_month'));
+
+        // Sales Review chart and Customer Lifetime Value use delivered orders only
+        $chart = $this->actingAs($this->owner)->getJson(route('dashboard.sales.chart', ['filter' => 'month']))->assertOk()->json('inhouse');
+        $this->assertEquals(100.0, (float) end($chart));
+        $clv = $page->viewData('customer_analytics')['clv_data']['values'];
+        $this->assertEquals(100.0, (float) end($clv));
     }
 }
