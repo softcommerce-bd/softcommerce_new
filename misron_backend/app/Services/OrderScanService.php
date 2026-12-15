@@ -41,6 +41,9 @@ class OrderScanService
     public function process(string $raw, $user): array
     {
         $raw = trim($raw);
+        if (!\Illuminate\Support\Facades\Schema::hasTable('order_courier_returns') || !\Illuminate\Support\Facades\Schema::hasTable('order_scan_logs')) {
+            return ['ok' => false, 'result' => 'not_installed', 'message' => 'Scanner database tables are missing. Run sqlupdates/order_courier_return.sql in phpMyAdmin.', 'order' => null, 'old_status' => null, 'new_status' => null];
+        }
         if ($raw === '' || mb_strlen($raw) > 300) {
             return $this->fail('invalid', 'Invalid QR code. No order was found.', null, $raw);
         }
