@@ -411,6 +411,7 @@ class SmartQrTest extends InventoryTestCase
         ProductStock::where('product_id', $product->id)->update(['qty' => 5]);
         $ok = $this->actingAs($admin)->postJson(route('pos.order_place'), ['payment_type' => 'cash_on_delivery', 'grand_total' => 240]);
         $this->assertEquals(1, $ok->json('success'), json_encode($ok->json()));
+        $this->assertNotSame('delivered', \App\Models\Order::where('order_from', 'pos')->value('delivery_status'), 'Place Order keeps its status');
         $this->assertSame(3, (int) ProductStock::where('product_id', $product->id)->value('qty'));
         $this->assertSame(1, \App\Models\Order::where('order_from', 'pos')->count());
         // "Complete & Print" needs the new order's id from the unchanged Place Order response
@@ -468,5 +469,26 @@ class SmartQrTest extends InventoryTestCase
         $this->assertStringContainsString('onclick="validateAndSubmitOrder(true)"', $html);
         $this->assertStringContainsString('Complete &amp; Print', $html);
         $this->assertStringContainsString(route('admin.invoice.thermal_printer', ['order_id' => '__ID__']), $html);
+    }
+
+    public function test_complete_and_print_marks_the_sale_delivered_and_the_dashboard_counts_only_delivered(): void
+    {
+        $product = $this->product(['unit_price' => 100], [['variant' => '', 'qty' => 10, 'price' => 100]]);
+        $this->makeBatch($product, null, 10, 50.0);
+        $code = $this->codeFor($product);
+
+        $this->scan($this->owner, $this->qr->payload($code->qr_token))->assertJsonPath('cart.count', 1);
+        $ok = $this->actingAs($this->owner)->postJson(route('pos.order_place'), ['payment_type' => 'cash_on_delivery', 'grand_total' => 100, 'mark_delivered' => 1]);
+        $this->assertEquals(1, $ok->json('success'), json_encode($ok->json()));
+        $this->assertSame('delivered', \App\Models\Order::find($ok->json('order_id'))->delivery_status);
+
+        // a pending order must not reach the delivered-only dashboard figures
+        $this->scan($this->owner, $this->qr->payload($code->qr_token))->assertJsonPath('cart.count', 1);
+        $pending = $this->actingAs($this->owner)->postJson(route('pos.order_place'), ['payment_type' => 'cash_on_delivery', 'grand_total' => 100]);
+        $this->assertNotSame('delivered', \App\Models\Order::find($pending->json('order_id'))->delivery_status);
+
+        $page = $this->actingAs($this->owner)->get(route('admin.dashboard'))->assertOk();
+        $this->assertSame(1, (int) $page->viewData('order_this_month'));
+        $this->assertEquals(100.0, (float) $page->viewData('sale_this_month'));
     }
 }

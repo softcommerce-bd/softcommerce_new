@@ -247,11 +247,11 @@ class AdminController extends Controller
         $data['steadfast_stats'] = $this->getCourierStats('steadfast', $currentMonth, $previousMonth);
 
         // --- Sale calculation ---
-        $data['sale_this_month'] = Order::whereYear('created_at', $currentMonth->year)
+        $data['sale_this_month'] = Order::where('orders.delivery_status', 'delivered')->whereYear('created_at', $currentMonth->year)
             ->whereMonth('created_at', $currentMonth->month)
             ->sum('grand_total');
 
-        $data['sale_previous_month'] = Order::whereYear('created_at', $previousMonth->year)
+        $data['sale_previous_month'] = Order::where('orders.delivery_status', 'delivered')->whereYear('created_at', $previousMonth->year)
             ->whereMonth('created_at', $previousMonth->month)
             ->sum('grand_total');
 
@@ -265,12 +265,12 @@ class AdminController extends Controller
         $data['sale_percent'] = round($data['sale_percent'], 2);
 
         // --- Order calculations ---
-        $data['total_order'] = Order::count();
-        $data['order_this_month'] = Order::whereYear('created_at', $currentMonth->year)
+        $data['total_order'] = Order::where('delivery_status', 'delivered')->count();
+        $data['order_this_month'] = Order::where('orders.delivery_status', 'delivered')->whereYear('created_at', $currentMonth->year)
             ->whereMonth('created_at', $currentMonth->month)
             ->count();
 
-        $data['order_previous_month'] = Order::whereYear('created_at', $previousMonth->year)
+        $data['order_previous_month'] = Order::where('orders.delivery_status', 'delivered')->whereYear('created_at', $previousMonth->year)
             ->whereMonth('created_at', $previousMonth->month)
             ->count();
 
@@ -337,7 +337,7 @@ class AdminController extends Controller
             )
             ->join('orders', 'orders.user_id', '=', 'users.id')
             ->where('users.user_type', 'customer')
-            ->where('orders.delivery_status', '!=', 'cancelled')
+            ->where('orders.delivery_status', 'delivered')
             ->groupBy('users.id', 'users.name', 'users.avatar_original')
             ->orderByDesc('total')
             ->limit(6)
@@ -346,8 +346,8 @@ class AdminController extends Controller
         $data['customer_analytics'] = $this->getCustomerAnalytics($currentMonth, $previousMonth);
 
         $data['total_products'] = Product::count();
-        $data['total_order_today'] = Order::whereDate('created_at', today())->count();
-        $data['total_order_amount_today'] = Order::whereDate('created_at', today())->sum('grand_total');
+        $data['total_order_today'] = Order::where('delivery_status', 'delivered')->whereDate('created_at', today())->count();
+        $data['total_order_amount_today'] = Order::where('delivery_status', 'delivered')->whereDate('created_at', today())->sum('grand_total');
         $data['total_inhouse_products'] = Product::where('approved', 1)->where('published', 1)->where('added_by', 'admin')->count();
         $data['total_sellers_products'] = Product::where('approved', 1)->where('published', 1)->where('added_by', '!=', 'admin')->count();
         $data['total_categories'] = Category::count();
@@ -399,16 +399,19 @@ class AdminController extends Controller
         $data['admin_sale_this_month'] = Order::select(DB::raw('COALESCE(users.user_type, "admin") as user_type'), DB::raw('COALESCE(SUM(grand_total), 0) as total_sale'))
             ->leftJoin('users', 'orders.seller_id', '=', 'users.id')
             ->whereRaw('users.user_type = "admin"')
+            ->where('orders.delivery_status', 'delivered')
             ->whereMonth('orders.created_at', Carbon::now()->month)
             ->first();
         $data['seller_sale_this_month'] = Order::select(DB::raw('COALESCE(users.user_type, "seller") as user_type'), DB::raw('COALESCE(SUM(grand_total), 0) as total_sale'))
             ->leftJoin('users', 'orders.seller_id', '=', 'users.id')
             ->whereRaw('users.user_type = "seller"')
+            ->where('orders.delivery_status', 'delivered')
             ->whereMonth('orders.created_at', Carbon::now()->month)
             ->first();
         $sales_stat = Order::select('orders.user_id', 'users.name', 'users.user_type', 'users.avatar_original', DB::raw('SUM(grand_total) as total'), DB::raw('DATE_FORMAT(orders.created_at, "%M") AS month'))
             ->leftJoin('users', 'orders.seller_id', '=', 'users.id')
             ->whereRaw('users.user_type = "admin"')
+            ->where('orders.delivery_status', 'delivered')
             ->whereYear('orders.created_at', '=', Date("Y"))
             // ->orWhereRaw('users.user_type = "seller"')
             // ->groupBy('users.user_type')
@@ -435,6 +438,7 @@ class AdminController extends Controller
         $data['top_sellers'] = Order::select('orders.seller_id', 'users.name', 'users.user_type', 'users.avatar_original', DB::raw('SUM(grand_total) as total'))
             ->leftJoin('users', 'orders.seller_id', '=', 'users.id')
             ->whereRaw('users.user_type = "seller"')
+            ->where('orders.delivery_status', 'delivered')
             ->groupBy('users.id')
             ->orderBy('total', 'desc')
             ->limit(6)
@@ -447,7 +451,7 @@ class AdminController extends Controller
         $data['total_picked_up_order'] = Order::where('delivery_status', 'picked_up')->count();
         $data['total_shipped_order'] = Order::where('delivery_status', 'on_the_way')->count();
         $admin_id = User::select('id')->where('user_type', 'admin')->first()->id;
-        $data['total_inhouse_sale'] = Order::where("seller_id", $admin_id)->sum('grand_total');
+        $data['total_inhouse_sale'] = Order::where("seller_id", $admin_id)->where('delivery_status', 'delivered')->sum('grand_total');
         $data['payment_type_wise_inhouse_sale'] = Order::select(DB::raw('case
                                                     when payment_type in ("wallet") then "wallet"
                                                     when payment_type NOT in ("cash_on_delivery") then "others"
@@ -455,10 +459,11 @@ class AdminController extends Controller
                                                     end as payment_type, SUM(grand_total)  as total_amount'),)
             ->where("user_id", '!=', null)
             ->where("seller_id", $admin_id)
+            ->where('delivery_status', 'delivered')
             ->groupBy(DB::raw('1'))
             ->get();
         $data['inhouse_product_rating'] = Product::where('added_by', 'admin')->where('rating', '!=', 0)->avg('rating');
-        $data['total_inhouse_order'] = Order::where("seller_id", $admin_id)->count();
+        $data['total_inhouse_order'] = Order::where("seller_id", $admin_id)->where('delivery_status', 'delivered')->count();
 
 
         // dd($data['payment_type_wise_inhouse_sale']);

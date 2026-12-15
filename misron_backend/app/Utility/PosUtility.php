@@ -1134,6 +1134,10 @@ public static function orderStore($data)
                 }
 
                 $order->seller_id = $product->user_id ?? 1;
+                // "Complete & Print" hands the goods over at the counter, so the sale counts as delivered (Place Order keeps its own status).
+                if (!empty($data['mark_delivered'])) {
+                    $order->delivery_status = 'delivered';
+                }
                 $order->save();
 
                 // Clear cart

@@ -1167,6 +1167,7 @@
                 user_id: user_id,
                 shipping_address: shipping_address,
                 payment_type: 'multiple',
+                mark_delivered: printAfter ? 1 : 0, // Complete & Print: the sale is handed over at the counter
                 shipping: shipping,
                 discount: discount,
                 order_note: order_note,
