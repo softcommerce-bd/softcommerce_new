@@ -43,11 +43,11 @@
             .toolbar .back { background: rgba(255,255,255,.12); color: #fff; }
             .toolbar .print { background: #fa7319; color: #fff; }
             .note { display: block; max-width: 760px; margin: 16px auto 0; padding: 0 18px; font-size: 12.5px; line-height: 1.5; color: #4a423a; }
-            .sheet { display: flex; flex-wrap: wrap; gap: 14px; padding: 22px 18px; zoom: 3.2; }
+            .sheet { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 22px 18px; zoom: 3.2; } /* one label under the other, like the roll leaving the printer */
             .sheet .label { box-shadow: 0 0 0 .15mm #bbb, 0 .6mm 1.4mm rgba(0,0,0,.15); border-radius: .8mm; page-break-after: auto; position: relative; }
             .off { position: absolute; top: 0; right: 0; background: #e5484d; color: #fff; font: 700 3.4pt Arial; padding: .3mm 1mm; letter-spacing: .08em; }
         }
-        @media print { .off { display: none; } .sheet { display: block; zoom: 1; } }
+        @media print { .off { display: none; } .sheet { display: block; zoom: 1; padding: 0; margin: 0; width: 38mm; } }
     </style>
 </head>
 <body>
@@ -58,7 +58,7 @@
         <button class="print" id="print-btn" type="button">{{ translate('Print') }}</button>
     </div>
     <p class="note">
-        {{ translate('Set the printer paper to 38 x 25 mm, margins none, scale 100% (not "fit to page"). Printing again uses the same QR codes: no new code is made.') }}
+        {{ translate('Roll printing: every label is one 38 x 25 mm page and the printer feeds the roll label by label. Choose the label roll (38 x 25 mm, gap/label sensor) as paper, margins none, scale 100% (not "fit to page"). Printing again uses the same QR codes: no new code is made.') }}
     </p>
 
     <div class="sheet">
