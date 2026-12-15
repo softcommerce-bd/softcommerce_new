@@ -690,6 +690,11 @@ Route::prefix('transaction-method')->group(function () {
         Route::get('orders_by_pickup_point', 'all_orders')->name('pick_up_point.index');
 
         Route::get('/orders/{id}/show', 'show')->name('all_orders.show');
+
+        // Order QR scanner (pickup / courier return) + courier return delivery cost
+        Route::get('/order-qr-scanner', [\App\Http\Controllers\Admin\OrderScanController::class, 'index'])->name('order_scanner.index');
+        Route::post('/order-qr-scanner/scan', [\App\Http\Controllers\Admin\OrderScanController::class, 'scan'])->middleware('throttle:300,1')->name('order_scanner.scan');
+        Route::post('/orders/{id}/courier-return-cost', [\App\Http\Controllers\Admin\OrderScanController::class, 'saveCost'])->name('orders.courier_return_cost');
         Route::get('/inhouse-orders/{id}/show', 'show')->name('inhouse_orders.show');
         Route::get('/seller_orders/{id}/show', 'show')->name('seller_orders.show');
         Route::get('/orders_by_pickup_point/{id}/show', 'show')->name('pick_up_point.order_show');
@@ -717,6 +722,7 @@ Route::prefix('transaction-method')->group(function () {
 
         Route::get('/order-bulk-document-export', 'bulkDocumentDownload')->name('bulk.document.export');
         Route::get('/order-bulk-document-print', 'bulkDocumentPrintView')->name('bulk.document.print');
+        Route::get('/order-payslip/{id}', 'singlePaySlip')->name('orders.payslip.single');
 
         Route::get('/order-edit/{id}', 'orderEdit')->name('order-edit');
         Route::post('/order-edit/update', 'orderEditUpdate')->name('order.edit.update');

@@ -67,6 +67,7 @@ class OrderController extends Controller
         // these permissions existed in Staff > Roles but were never enforced
         $this->middleware(['permission:update_order_delivery_status'])->only('update_delivery_status', 'bulk_order_status', 'updateItemsStatus', 'processUpdateItemsStatus');
         $this->middleware(['permission:update_order_payment_status'])->only('update_payment_status');
+        $this->middleware(['permission:export_order'])->only('bulkDocumentDownload', 'bulkDocumentPrintView', 'singlePaySlip');
     }
 
 
@@ -787,6 +788,11 @@ class OrderController extends Controller
     {
         $order = Order::find($id);
         if (!$order) return;
+
+        // A Courier Return order is final (its stock and accounting were already reversed by the scan)
+        if ($order->delivery_status === 'courier_return') {
+            return;
+        }
 
         // Prevent overriding courier unless cancelling
         if ($order->courier_name && $status !== 'cancelled') {
@@ -1697,6 +1703,11 @@ class OrderController extends Controller
             return response()->json(['message' => 'Order not found', 'status' => 'error',], 404);
         }
 
+        // A Courier Return order is final: re-cancelling it would reverse its accounting a second time
+        if ($order->delivery_status === 'courier_return' && !$request->boolean('_order_scan')) {
+            return response()->json(['success' => false, 'status' => 'error', 'message' => 'This order is a Courier Return and its status cannot be changed.'], 422);
+        }
+
         try {
             // Decode the shipping address and validate
             $shippingAddress = json_decode($order->shipping_address, true);
@@ -1709,8 +1720,8 @@ class OrderController extends Controller
             $apiKey = $settings->steadfast_api_key ?? config('steadfast-courier.api_key');
             $secretKey = $settings->steadfast_secret_key ?? config('steadfast-courier.secret_key');
 
-            // Check if API keys are available
-            if (!$apiKey || !$secretKey) {
+            // Check if API keys are available (the QR scan workflow only moves confirmed -> picked_up and needs no courier API)
+            if ((!$apiKey || !$secretKey) && !$request->boolean('_order_scan')) {
                 return response()->json(['message' => 'API keys not configured', 'status' => 'error'], 500);
             }
 
@@ -1784,57 +1795,7 @@ class OrderController extends Controller
 
                 // $order->cancel_reason = $request->cancel_reason;
 
-                // Update user's wallet balance if payment type is wallet
-                if ($order->payment_type === 'wallet') {
-                    $user = $order->user;
-                    if ($user) {
-                        $user->balance += $order->grand_total;
-                        $user->save();
-                    }
-                }
-
-                // Deduct seller earnings if applicable
-                if ($order->shop && $order->shop->user->user_type === 'seller' && $order->payment_status === 'paid' && $order->commission_calculated === 1) {
-                    $sellerEarning = $order->commissionHistory->seller_earning;
-                    $order->shop->admin_to_pay -= $sellerEarning;
-                    $order->shop->save();
-                }
-
-                // Reverse accounting entries for POS orders
-                $orderLogs = AccountStatementLog::where('order_id', $order->id)->get();
-                foreach ($orderLogs as $log) {
-                    $account = ChartOfAccount::find($log->account_id);
-                    if (!$account) continue;
-
-                    // Reverse the balance change based on what PosUtility did
-                    switch ($log->transaction_type) {
-                        case 'order_payment':
-                        case 'order_due':
-                        case 'order_cogs':
-                        case 'order_sales':
-                            $account->current_balance -= $log->debit + $log->credit;
-                            break;
-                        case 'order_inventory':
-                            $account->current_balance += $log->debit + $log->credit;
-                            break;
-                    }
-                    $account->save();
-
-                    // Create reversal statement log
-                    AccountStatementLog::create([
-                        'account_id' => $log->account_id,
-                        'transaction_date' => now()->toDateString(),
-                        'reference_no' => 'Order Cancelled - ' . $order->code,
-                        'transaction_type' => 'order_cancelled',
-                        'debit' => $log->credit,
-                        'credit' => $log->debit,
-                        'balance' => $account->current_balance,
-                        'description' => 'Cancelled: ' . $log->description,
-                        'source_id' => $order->id,
-                        'source_type' => get_class($order),
-                        'order_id' => $order->id,
-                    ]);
-                }
+                \App\Services\OrderCancellationEffects::apply($order);
             }
 
             // Save the updated order status
@@ -2259,61 +2220,9 @@ class OrderController extends Controller
             return back()->with('error', 'Invalid request.');
         }
 
-        // For payslip type, create a ZIP file with individual PDFs
+        // Payslips: one combined 3 x 4 in PDF (one slip per page)
         if ($type === 'payslip') {
-            $zipFileName = 'payslips_' . date('Y-m-d_H-i-s') . '.zip';
-            $zip = new \ZipArchive();
-            $zipPath = storage_path('app/' . $zipFileName);
-
-            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
-                return back()->with('error', 'Could not create ZIP file.');
-            }
-
-            foreach ($orderIds as $id) {
-                $order = Order::find($id);
-                if (!$order) continue;
-
-                $currency_code = Session::get('currency_code', Currency::findOrFail(get_setting('system_default_currency'))->code);
-                $language_code = Session::get('locale', Config::get('app.locale'));
-                $rtl = Language::where('code', $language_code)->first()->rtl ?? 0;
-                $font_family = match (true) {
-                    $currency_code == 'BDT' || $language_code == 'bd' => "'Hind Siliguri','freeserif'",
-                    $currency_code == 'KHR' || $language_code == 'kh' => "'Hanuman','sans-serif'",
-                    $currency_code == 'AMD' => "'arnamu','sans-serif'",
-                    in_array($currency_code, ['AED', 'EGP', 'IQD', 'ROM', 'SDG', 'ILS']) ||
-                        in_array($language_code, ['sa', 'ir', 'om', 'jo']) => "xbriyaz",
-                    $currency_code == 'THB' || $language_code == 'th' => "'Kanit','sans-serif'",
-                    $currency_code == 'CNY' || $language_code == 'zh' => "'sun-exta','gb'",
-                    $currency_code == 'MMK' || $language_code == 'mm' => 'tharlon',
-                    $currency_code == 'USD' => "'Roboto','sans-serif'",
-                    default => "freeserif",
-                };
-
-                $pdf_style_data = FontUtility::get_font_family();
-                $html = view('backend.sales.thermal_invoice_new', compact('order', 'pdf_style_data', 'font_family'))->render();
-
-                // Create a new mPDF instance for each payslip with custom size
-                $payslipPdf = new Mpdf([
-                    'mode' => 'utf-8',
-                    'format' => [76.2, 101.6],
-                    'default_font_size' => 8,
-                    'margin_left' => 3,
-                    'margin_right' => 3,
-                    'margin_top' => 3,
-                    'margin_bottom' => 3,
-                ]);
-
-                $payslipPdf->WriteHTML($html);
-                $pdfContent = $payslipPdf->Output('', 'S');
-
-                $fileName = 'payslip_' . $order->id . '_' . date('Y-m-d') . '.pdf';
-                $zip->addFromString($fileName, $pdfContent);
-            }
-
-            $zip->close();
-
-            // Download the ZIP file
-            return response()->download($zipPath)->deleteFileAfterSend(true);
+            return $this->paySlipsResponse($orderIds, 'attachment');
         }
 
         $mpdf = new Mpdf(['mode' => 'utf-8', 'format' => 'A4']);
@@ -2351,6 +2260,26 @@ class OrderController extends Controller
         return $mpdf->Output('bulk_invoices.pdf', 'D');
     }
 
+    /** Combined 3 x 4 in courier pay slip PDF (CourierPaySlipService), shown inline for printing or downloaded. */
+    public function paySlipsResponse(array $ids, string $disposition)
+    {
+        try {
+            $pdf = app(\App\Services\CourierPaySlipService::class)->render($ids);
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => $disposition . '; filename="courier_payslips_' . date('Y-m-d_H-i-s') . '.pdf"',
+        ]);
+    }
+
+    /** One order's courier pay slip (3 x 4 in), for printing. */
+    public function singlePaySlip($id)
+    {
+        return $this->paySlipsResponse([(int) $id], 'inline');
+    }
+
     public function bulkDocumentPrintView(Request $request)
     {
         $orderIds = $request->id;
@@ -2358,6 +2287,10 @@ class OrderController extends Controller
 
         if (!is_array($orderIds) || !in_array($type, ['invoices', 'payslips'])) {
             return back()->with('error', 'Invalid request.');
+        }
+
+        if ($type === 'payslips') {
+            return $this->paySlipsResponse($orderIds, 'inline');
         }
 
         $orders = Order::whereIn('id', $orderIds)->get();

@@ -512,6 +512,14 @@
                                     </a>
                                 </li>
                             @endcan
+                            @can('scan_orders')
+                                <li class="aiz-side-nav-item mx-2">
+                                    <a href="{{ route('order_scanner.index') }}"
+                                        class="aiz-side-nav-link {{ areActiveRoutes(['order_scanner.index']) }}">
+                                        <span class="aiz-side-nav-text">{{ translate('QR Scanner') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
                           
                             <li class="aiz-side-nav-item mx-2">
                                 <a href="{{ route('courier-settlement.index') }}"

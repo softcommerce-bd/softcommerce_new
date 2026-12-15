@@ -57,6 +57,8 @@
 
         </div>
     </div>
+    @include('backend.sales.courier_return_info')
+
     <div class="card p-3">
         <h6 class="pb-2 font-weight-bold border-bottom">Order Controls</h6>
 
@@ -70,7 +72,7 @@
             <!-- Delivery Status -->
             <div class="col-lg col-md-6 col-12 mb-3">
                 <label>{{ translate('Delivery Status') }}</label>
-                @if (auth()->user()->can('update_order_delivery_status') && $delivery_status != 'delivered' && $delivery_status != 'cancelled')
+                @if (auth()->user()->can('update_order_delivery_status') && $delivery_status != 'delivered' && $delivery_status != 'cancelled' && $delivery_status != 'courier_return')
                     <select class="form-control aiz-selectpicker" id="update_delivery_status">
                         <option value="pending" {{ $delivery_status == 'pending' ? 'selected' : '' }}>Pending</option>
                         <option value="confirmed" {{ $delivery_status == 'confirmed' ? 'selected' : '' }}>Confirmed</option>

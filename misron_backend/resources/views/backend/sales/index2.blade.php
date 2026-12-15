@@ -169,6 +169,8 @@
                                 Delivered</option>
                             <option value="cancelled" {{ request('delivery_status') == 'cancelled' ? 'selected' : '' }}>
                                 Cancelled</option>
+                            <option value="courier_return" {{ request('delivery_status') == 'courier_return' ? 'selected' : '' }}>
+                                Courier Return</option>
                         </select>
                     </div>
 
@@ -229,6 +231,11 @@
                 <div class="col-12 col-md d-flex flex-wrap">
                     <span id="selected-count" class="p-2 m-2 text-nowrap order-1 order-md-0">0 selected</span>
 
+                    @can('scan_orders')
+                        <a href="{{ route('order_scanner.index') }}" class="btn border rounded-2 my-2 mr-2 order-3 order-md-1 text-nowrap">
+                            <i class="las la-qrcode"></i> {{ translate('QR Scanner') }}
+                        </a>
+                    @endcan
                     @canany(['delete_order', 'export_order'])
                         <div class="dropdown mb-2 mb-md-0 my-2 order-3 order-md-1">
                             <button class="btn border dropdown-toggle outline-select rounded-2" type="button"
@@ -253,7 +260,7 @@
                                     </a>
                                     <a class="dropdown-item" href="javascript:void(0);"
                                         onclick="order_bulk_document_export('payslip')">
-                                        {{ translate('Download Payslips') }}
+                                        {{ translate('Download Courier Pay Slips (3x4 in PDF)') }}
                                     </a>
                                     <a class="dropdown-item" href="javascript:void(0);"
                                         onclick="order_bulk_document_print('invoices')">
@@ -261,7 +268,7 @@
                                     </a>
                                     <a class="dropdown-item" href="javascript:void(0);"
                                         onclick="order_bulk_document_print('payslips')">
-                                        {{ translate('Print payslips') }}
+                                        {{ translate('Print Courier Pay Slips (3x4 in)') }}
                                     </a>
                                 @endcan
                             </div>
@@ -485,6 +492,12 @@
                                     title="{{ translate('Edit Order') }}">
                                     <i class="las la-edit"></i>
                                 </a>
+                                @can('export_order')
+                                    <a class="btn btn-soft-secondary btn-icon btn-sm" href="{{ route('orders.payslip.single', $order->id) }}"
+                                        target="_blank" title="{{ translate('Print courier pay slip (3x4 in)') }}">
+                                        <i class="las la-receipt"></i>
+                                    </a>
+                                @endcan
                                 @if (addon_is_activated('pos_system') && $order->order_from == 'pos')
                                     <a class="btn btn-soft-success btn-icon btn-sm"
                                         href="{{ route('admin.invoice.thermal_printer', $order->id) }}" target="_blank"
