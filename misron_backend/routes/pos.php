@@ -12,6 +12,8 @@
 */
 
 use App\Http\Controllers\Admin\BarcodeController;
+use App\Http\Controllers\Admin\QrCodeController;
+use App\Http\Controllers\Admin\SmartQrPosController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\Seller\PosController as SellerPosController;
@@ -45,6 +47,27 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin']], function 
     // In your routes file
    Route::get('/products/search', [BarcodeController::class, 'search'])->name('products.search');
    Route::post('/barcodes/generate', [BarcodeController::class, 'generate'])->name('barcodes.generate');
+
+    // Smart QR POS (independent of the barcode screens above). The scanning page and its JSON actions share the POS session cart.
+    Route::get('/pos/smart-qr', [SmartQrPosController::class, 'index'])->name('smartqr.pos');
+    Route::prefix('pos/qr')->name('smartqr.')->controller(SmartQrPosController::class)->group(function () {
+        Route::post('/resolve', 'scan')->middleware('throttle:300,1')->name('scan');          // resolve a token and add it to the POS cart
+        Route::get('/product/{token}', 'product')->middleware('throttle:300,1')->name('product'); // look a token up without adding it
+        Route::get('/cart', 'cart')->name('cart');
+        Route::post('/cart/quantity', 'quantity')->name('cart.quantity');
+        Route::post('/cart/remove', 'remove')->name('cart.remove');
+        Route::post('/cart/discount', 'discount')->name('cart.discount');
+    });
+
+    // QR Code Management
+    Route::prefix('qr-codes')->name('qrcodes.')->controller(QrCodeController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/generate', 'generate')->middleware('throttle:60,1')->name('generate');
+        Route::match(['get', 'post'], '/print', 'labels')->name('labels');
+        Route::post('/print/log', 'printLog')->name('print.log');
+        Route::patch('/{id}/status', 'status')->whereNumber('id')->name('status');
+        Route::get('/history', 'history')->name('history');
+    });
 });
 
 //Seller

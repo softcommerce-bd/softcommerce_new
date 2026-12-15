@@ -461,6 +461,23 @@
                                     <span class="aiz-side-nav-text">{{ translate('Barcode Generate') }}</span>
                                 </a>
                             </li>
+                            {{-- Smart QR POS and QR code management (independent of the barcode screens above) --}}
+                            @can('smart_qr_pos')
+                                <li class="aiz-side-nav-item mx-2">
+                                    <a href="{{ route('smartqr.pos') }}"
+                                        class="aiz-side-nav-link {{ areActiveRoutes(['smartqr.pos']) }}">
+                                        <span class="aiz-side-nav-text">{{ translate('Smart QR POS') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
+                            @can('manage_qr_codes')
+                                <li class="aiz-side-nav-item mx-2">
+                                    <a href="{{ route('qrcodes.index') }}"
+                                        class="aiz-side-nav-link {{ areActiveRoutes(['qrcodes.index', 'qrcodes.history', 'qrcodes.labels']) }}">
+                                        <span class="aiz-side-nav-text">{{ translate('QR Code Management') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
                         </ul>
                     </li>
                 @endif

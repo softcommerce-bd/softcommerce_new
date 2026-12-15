@@ -7,6 +7,13 @@
             <div class="col">
                 <h1 class="h3">{{ translate('Edit Product') }}</h1>
             </div>
+            @can('manage_qr_codes')
+                <div class="col-auto">
+                    <a href="{{ route('qrcodes.index', ['q' => $product->getTranslation('name', $lang ?? null)]) }}" class="btn btn-soft-primary btn-sm" target="_blank">
+                        <i class="las la-qrcode"></i> {{ translate('QR Code') }}
+                    </a>
+                </div>
+            @endcan
             {{-- <div class="col text-right">
                 <a class="btn has-transition btn-xs p-0 hov-svg-danger" href="{{ route('home') }}" 
                     target="_blank" data-toggle="tooltip" data-placement="top" data-title="{{ translate('View Tutorial Video') }}">
