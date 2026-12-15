@@ -18,14 +18,17 @@
 
         <div class="dashboard-container">
 
+            @include('backend.dashboard.today_snapshot')
+
             {{-- FIRST ROW --}}
             <div class="row g-1 pb-2">
                 {{-- Left: 3 stacked boxes (merged visually) --}}
                 <div class="col-12 col-sm-6 col-md-2 col-lg-3 col-xl-3 col-xxl-2 d-flex my-3 px-2">
                     <div class="dashboard-stack d-flex flex-column w-100 h-100">
                         <div class="dashboard-stack-box flex-fill mb-3">
-                            <h3 class="executive-label fw-500 text-white mb-0">Total Revenue</h3>
-                            <h1 class="executive-price fw-500 text-white mb-1 py-1">{{ single_price($sale_this_month) }}</h1>
+                            <h3 class="executive-label fw-500 text-white mb-0">Delivered Revenue <span class="snap-info" tabindex="0" data-tip="Total amount of delivered orders this month. Pending, shipped and cancelled orders are not counted.">&#9432;</span></h3>
+                            <h1 class="executive-price fw-500 text-white mb-0 pt-1">{{ single_price($sale_this_month) }}</h1>
+                            <small class="d-block mb-1" style="opacity:.65">Delivered only</small>
                             <span class="sale-indicator">
                                 <strong class="sale-percent px-1">
                                     @if ($sale_percent >= 0)
@@ -43,8 +46,9 @@
                         </div>
                         <div class="dashboard-stack-box flex-fill mb-3">
                             <div class="pt-3">
-                                <h3 class="executive-label text-white mb-0">Total Orders</h3>
-                                <h1 class="executive-price text-white mb-1 py-1">{{ $order_this_month }}</h1>
+                                <h3 class="executive-label text-white mb-0">Delivered Orders <span class="snap-info" tabindex="0" data-tip="Number of orders delivered this month. Pending, shipped and cancelled orders are not counted.">&#9432;</span></h3>
+                                <h1 class="executive-price text-white mb-0 pt-1">{{ $order_this_month }}</h1>
+                                <small class="d-block mb-1" style="opacity:.65">Delivered only</small>
                                 <span class="sale-indicator">
                                     <strong class="sale-percent px-1">
                                         @if ($order_percent >= 0)
@@ -63,8 +67,9 @@
                         </div>
                         <div class="dashboard-stack-box flex-fill">
                             <div class="pt-3">
-                                <h3 class="executive-label text-white mb-0">Average Orders</h3>
-                                <h1 class="executive-price text-white mb-1 py-1">{{ single_price($avg_order_this_month) }}</h1>
+                                <h3 class="executive-label text-white mb-0">Average Delivered Order Value <span class="snap-info" tabindex="0" data-tip="Delivered revenue divided by delivered orders this month.">&#9432;</span></h3>
+                                <h1 class="executive-price text-white mb-0 pt-1">{{ single_price($avg_order_this_month) }}</h1>
+                                <small class="d-block mb-1" style="opacity:.65">Delivered only</small>
                                 <span class="sale-indicator">
                                     <strong class="sale-percent px-1">
                                         @if ($avg_order_percent >= 0)
@@ -354,6 +359,38 @@
                 <div class="col-12 col-md-12 px-2">
                     <div class="w-100 d-flex flex-column h-100">
                         <div class="row flex-grow-1">
+
+                            <div class="col-6 col-md-3 col-xxl-2 mb-3 d-flex pr-1">
+                                <div class="card shadow-sm h-100 w-100" style="border-radius: 25px;">
+                                    <div class=" justify-responsive px-2 pt-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="mr-3 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center svg-bg-size">
+                                                <i class="fas fa-clipboard-list"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="text-muted mb-1 info-title">Total Orders Placed <span class="snap-info" tabindex="0" data-tip="Every order ever placed, in all statuses (pending, shipped, delivered, cancelled).">&#9432;</span></h6>
+                                                <h3 class="font-weight-bold mb-0 fs-20" data-snap="orders_total">0</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-3 col-xxl-2 mb-3 d-flex pr-1">
+                                <div class="card shadow-sm h-100 w-100" style="border-radius: 25px;">
+                                    <div class=" justify-responsive px-2 pt-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="mr-3 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center svg-bg-size">
+                                                <i class="fas fa-hourglass-half"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="text-muted mb-1 info-title">Pending Value <span class="snap-info" tabindex="0" data-tip="Total amount of all orders that are still pending.">&#9432;</span></h6>
+                                                <h3 class="font-weight-bold mb-0 fs-20" data-snap="pending_value">0</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
                             <div class="col-6 col-md-3 col-xxl-2 mb-3 d-flex pr-1">
                                 <div class="card shadow-sm h-100 w-100" style="border-radius: 25px;">

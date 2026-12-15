@@ -69,6 +69,14 @@ class AdminController extends Controller
         ]);
     }
 
+    /** GET /dashboard/today-stats?range=today|yesterday|7days : the "Today's Snapshot" cards (cached 60 s). */
+    public function todayStats(Request $request, \App\Services\DashboardSnapshotService $snapshot)
+    {
+        $request->validate(['range' => 'nullable|in:today,yesterday,7days']);
+
+        return response()->json($snapshot->snapshot((string) $request->get('range', 'today')));
+    }
+
     public function salesChartData(Request $request)
     {
         $filter = $request->get('filter', 'month'); // default = month

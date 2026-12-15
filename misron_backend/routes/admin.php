@@ -207,6 +207,7 @@ Route::middleware(['auth', 'admin', 'prevent-back-history'])->prefix('admin/purc
 Route::get('/admin', [AdminController::class, 'admin_dashboard'])->name('admin.dashboard')->middleware(['auth', 'admin', 'prevent-back-history']);
 
 Route::get('/dashboard/order-status', [AdminController::class, 'doughnutData'])->name('dashboard.doughnut.get')->middleware(['auth', 'admin', 'prevent-back-history']);
+Route::get('/dashboard/today-stats', [AdminController::class, 'todayStats'])->name('dashboard.today.stats')->middleware(['auth', 'admin', 'prevent-back-history', 'throttle:60,1']);
 Route::get('/dashboard/sales-review', [AdminController::class, 'salesChartData'])->name('dashboard.sales.chart')->middleware(['auth', 'admin', 'prevent-back-history']);
 Route::get('/dashboard/top-categories', [AdminController::class, 'getTopCategories'])->name('dashboard.top.categories')->middleware(['auth', 'admin', 'prevent-back-history']);
 Route::get('/dashboard/top-selling-products', [AdminController::class, 'getTopSellingProducts'])->name('dashboard.top.products')->middleware(['auth', 'admin', 'prevent-back-history']);
