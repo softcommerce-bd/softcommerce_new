@@ -689,6 +689,9 @@ class OrderController extends Controller
             // Commit transaction
             DB::commit();
 
+            // bell + phone alert for the shop team (runs after the response is sent)
+            \App\Services\NewOrderAlert::forCombinedOrder($combined_order->id);
+
             return response()->json([
                 'combined_order_id' => Crypt::encrypt($combined_order->id),
                 'result' => true,

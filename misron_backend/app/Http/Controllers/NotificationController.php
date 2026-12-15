@@ -116,8 +116,14 @@ class NotificationController extends Controller
     // Notification marked as read redirect to the link
     public function readAndRedirect($id) {
         $userType = auth()->user()->user_type;
+        if ($userType == 'staff') {
+            $userType = 'admin'; // staff work in the admin panel: same destinations as the admin
+        }
         $notificationId = decrypt($id);
-        $notification = auth()->user()->unreadNotifications->where('id',$notificationId)->first();
+        $notification = auth()->user()->notifications()->where('id', $notificationId)->first();
+        if (!$notification) {
+            return redirect()->route('admin.all-notifications');
+        }
 
         // Notification mark as read
         auth()->user()->unreadNotifications->where('id',$notificationId)->markAsRead();

@@ -675,9 +675,11 @@
                                             data: data.values,
                                             backgroundColor: [
                                                 primaryColor,
+                                                '#f5b041',
+                                                '#42c6ce',
                                                 'black',
                                                 '#fe603b',
-                                                '#42c6ce'
+                                                '#9aa0a6'
                                             ],
                                             borderColor: '#ffffff',
                                             borderWidth: 2,
@@ -887,7 +889,7 @@
                         </div>
 
                         {{-- Table Content --}}
-                        <div class="table-responsive">
+                        <div class="table-responsive" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
                             <table class="table table-borderless align-middle mb-0">
                                 <thead>
                                     <tr class="text-small">
@@ -925,7 +927,7 @@
                         </div>
 
                         {{-- Table Content --}}
-                        <div class="table-responsive">
+                        <div class="table-responsive" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
                             <table class="table table-borderless align-middle mb-0">
                                 <thead>
                                     <tr class="text-small">

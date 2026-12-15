@@ -207,6 +207,13 @@ Route::middleware(['auth', 'admin', 'prevent-back-history'])->prefix('admin/purc
 Route::get('/admin', [AdminController::class, 'admin_dashboard'])->name('admin.dashboard')->middleware(['auth', 'admin', 'prevent-back-history']);
 
 Route::get('/dashboard/order-status', [AdminController::class, 'doughnutData'])->name('dashboard.doughnut.get')->middleware(['auth', 'admin', 'prevent-back-history']);
+Route::middleware(['auth', 'admin', 'prevent-back-history'])->prefix('admin/order-alerts')->name('admin.order_alerts.')->controller(\App\Http\Controllers\Admin\OrderAlertController::class)->group(function () {
+    Route::get('/poll', 'poll')->middleware('throttle:60,1')->name('poll');
+    Route::get('/latest', 'latest')->name('latest');
+    Route::get('/key', 'key')->name('key');
+    Route::post('/subscribe', 'subscribe')->name('subscribe');
+    Route::post('/unsubscribe', 'unsubscribe')->name('unsubscribe');
+});
 Route::get('/dashboard/today-stats', [AdminController::class, 'todayStats'])->name('dashboard.today.stats')->middleware(['auth', 'admin', 'prevent-back-history', 'throttle:60,1']);
 Route::get('/dashboard/sales-review', [AdminController::class, 'salesChartData'])->name('dashboard.sales.chart')->middleware(['auth', 'admin', 'prevent-back-history']);
 Route::get('/dashboard/top-categories', [AdminController::class, 'getTopCategories'])->name('dashboard.top.categories')->middleware(['auth', 'admin', 'prevent-back-history']);

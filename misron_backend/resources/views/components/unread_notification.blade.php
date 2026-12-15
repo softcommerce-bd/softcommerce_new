@@ -11,6 +11,7 @@
         }
     }
     $user_type = auth()->user()->user_type;
+    $isAdminSide = in_array($user_type, ['admin', 'staff']);
 @endphp
 
 @forelse($notifications as $notification)
@@ -30,15 +31,13 @@
                     if ($notification->type == 'App\Notifications\OrderNotification') {
                         $orderCode = $notification->data['order_code'];
                         $status = ucfirst($notification->data['status']);
-                        $route = $user_type == 'admin'
-                            ? route('all_orders.show', encrypt($orderCode))
-                            : route('seller.orders.show', encrypt($orderCode));
-                        $orderCodeLink = "<a href='{$route}' class='text-blue'>{$orderCode}</a>";
+                        $orderCodeLink = '<b>' . e($orderCode) . '</b>'; // the whole row is the link (it opens the order)
 
                         $notifyContent = $notifyContent
-                            ? str_replace('[[order_code]]', $orderCodeLink, $notifyContent)
-                                ->str_replace('[[status]]', $status, $notifyContent)
-                            : "Order {$orderCodeLink} has been {$status}.";
+                            ? str_replace(['[[order_code]]', '[[status]]'], [$orderCodeLink, $status], $notifyContent)
+                            : ($notification->data['status'] == 'placed'
+                                ? "New order {$orderCodeLink} has been placed."
+                                : "Order {$orderCodeLink} has been {$status}.");
 
                     // SHOP VERIFICATION NOTIFICATION
                     } elseif ($notification->type == 'App\Notifications\ShopVerificationNotification') {
@@ -81,8 +80,7 @@
                         $shopLink = "<a href='{$route}' class='text-blue'>{$shopName}</a>";
 
                         $notifyContent = $notifyContent
-                            ? str_replace('[[shop_name]]', $shopLink, $notifyContent)
-                                ->str_replace('[[amount]]', $amount, $notifyContent)
+                            ? str_replace(['[[shop_name]]', '[[amount]]'], [$shopLink, $amount], $notifyContent)
                             : "Payout of {$amount} for {$shopLink}.";
                     }
                 @endphp
@@ -97,7 +95,7 @@
                     @endif
 
                     <div>
-                        <a href="{{ $user_type == 'admin' || $user_type == 'staff'
+                        <a href="{{ $isAdminSide
                             ? route('admin.notification.read-and-redirect', encrypt($notification->id))
                             : route('seller.notification.read-and-redirect', encrypt($notification->id)) }}">
                             <p class="mb-1 text-dark text-truncate-2">{!! $notifyContent !!}</p>

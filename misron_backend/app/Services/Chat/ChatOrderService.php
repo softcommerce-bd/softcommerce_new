@@ -196,6 +196,7 @@ class ChatOrderService
                     $conversation->forceFill(['user_id' => $user->id])->save();
                 }
                 ChatAudit::log($staff->id, 'order.created', 'conversation', $conversation->id, ['combined_order_id' => $combined->id]);
+                \App\Services\NewOrderAlert::forCombinedOrder($combined->id);
 
                 return $combined;
             });

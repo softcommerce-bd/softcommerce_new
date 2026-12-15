@@ -43,24 +43,22 @@ class AdminController extends Controller
             $query->whereYear('created_at', $now->year);
         }
 
-        // Define display labels
-        // $labels = ['Pending', 'Delivered', 'Placed', 'Cancelled', 'Courier'];
-        $labels = ['Pending', 'Delivered', 'Cancelled', 'Others'];
+        // Every order lands in exactly one slice, whatever channel it came from (website, app, POS, chat), so the slices add up
+        // to the total. Before, confirmed / picked up / on the way / partly delivered orders were in no slice at all.
+        $labels = ['Pending', 'Confirmed', 'On the way', 'Delivered', 'Cancelled', 'Others'];
 
-        // Fetch counts
-        $values = [];
+        $counts = (clone $query)->select('delivery_status', DB::raw('COUNT(*) as n'))->groupBy('delivery_status')->pluck('n', 'delivery_status');
+        $pick = fn (array $statuses) => (int) collect($statuses)->sum(fn ($s) => $counts[$s] ?? 0);
 
-        $values[] = (clone $query)->where('delivery_status', 'pending')->count();
+        $pending = $pick(['pending']);
+        $confirmed = $pick(['confirmed']);
+        $shipped = $pick(['picked_up', 'on_the_way', 'steadfast', 'pathao', 'courier_assigned']);
+        $delivered = $pick(['delivered']);
+        $cancelled = $pick(['cancelled']);
+        $total = (int) $counts->sum();
+        $others = max(0, $total - ($pending + $confirmed + $shipped + $delivered + $cancelled));
 
-        $values[] = (clone $query)->where('delivery_status', 'delivered')->count();
-
-        // $values[] = (clone $query)->where('delivery_status', '!=', 'cancelled')->count();
-
-        $values[] = (clone $query)->where('delivery_status', 'cancelled')->count();
-
-        $values[] = (clone $query)->whereIn('delivery_status', ['steadfast', 'pathao','courier_assigned'])->count();
-
-        $total = (clone $query)->count(); // since 'Placed' represents all orders
+        $values = [$pending, $confirmed, $shipped, $delivered, $cancelled, $others];
 
         return response()->json([
             'labels' => $labels,

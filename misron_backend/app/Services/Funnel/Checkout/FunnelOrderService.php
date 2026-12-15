@@ -150,6 +150,7 @@ class FunnelOrderService
             try {
                 $combined = $this->createOrders($funnel, $config, $input, $quote, $rows, $delivery, $city, $ip, $take, $attempt);
                 DB::commit();
+                \App\Services\NewOrderAlert::forCombinedOrder($combined->id);
             } catch (Throwable $e) {
                 DB::rollBack();
                 if ($take) {

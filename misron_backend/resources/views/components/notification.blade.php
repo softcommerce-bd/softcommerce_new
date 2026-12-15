@@ -42,7 +42,7 @@
 
                     @if ($notificationShowDesign != 'only_text')
                         <div class="size-35px mr-2">
-                            <img src="{{ uploaded_asset($notificationType->image) }}"
+                            <img src="{{ $notificationType && $notificationType->image ? uploaded_asset($notificationType->image) : static_asset('assets/img/notification.png') }}"
                                 onerror="this.onerror=null;this.src='{{ static_asset('assets/img/notification.png') }}';"
                                 class="img-fit h-100 {{ $notifyImageDesign }}">
                         </div>
@@ -57,7 +57,7 @@
                                 $status = ucfirst($notification->data['status']);
 
                                 // Route to order details (adjust route name as per your project)
-                                $route = route('orders.show', encrypt($order_id));
+                                $route = route('all_orders.show', encrypt($order_id));
 
                                 // Build link
                                 $orderLink = "<a href='" . $route . "'>Order #{$order_code}</a>";
@@ -67,7 +67,7 @@
                                // $orderLink = "<a href='" . $route . "'>Order #{$order_code}</a>";
 
                                 // Replace placeholders if using template, or directly assign message
-                                $notifyContent = "New order placed: {$orderLink} (Status: {$status})";
+                                $notifyContent = $status == 'Placed' ? "New order placed: {$orderLink}" : "Order {$orderLink} (Status: {$status})";
                             @endphp
 
                             {{-- Shop Verification Related Notifications --}}

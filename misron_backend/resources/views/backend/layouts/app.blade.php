@@ -167,6 +167,16 @@
         <script src="{{ static_asset('assets/js/admin-premium.js') }}?v={{ @filemtime(public_path('assets/js/admin-premium.js')) ?: 1 }}" defer></script>
     @endif
 
+    @can('view_notifications')
+        <script>
+            window.ORDER_ALERTS = {
+                interval: 15, sw: '{{ url('/admin-push-sw.js') }}', csrf: '{{ csrf_token() }}',
+                urls: { poll: '{{ route('admin.order_alerts.poll') }}', key: '{{ route('admin.order_alerts.key') }}', subscribe: '{{ route('admin.order_alerts.subscribe') }}' },
+                t: { newOrder: @json(translate('New order')), enable: @json(translate('Enable order alerts')), soundOn: @json(translate('Alert sound: on')), soundOff: @json(translate('Alert sound: off')) }
+            };
+        </script>
+        <script src="{{ static_asset('assets/js/admin-order-alerts.js') }}?v={{ @filemtime(public_path('assets/js/admin-order-alerts.js')) }}"></script>
+    @endcan
     @yield('script')
 
     <script type="text/javascript">

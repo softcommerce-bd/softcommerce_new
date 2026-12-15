@@ -130,9 +130,7 @@
                                             </g>
                                         </svg>
                                     </div>
-                                    @if (auth()->user()->unreadNotifications->count() > 0)
-                                        <span class="badge badge-sm badge-dot badge-circle badge-danger position-absolute absolute-top-right"></span>
-                                    @endif
+                                    <span class="js-order-badge badge badge-sm badge-dot badge-circle badge-danger position-absolute absolute-top-right" style="{{ auth()->user()->unreadNotifications->count() > 0 ? '' : 'display:none' }}"></span>
                                 </span>
                             </span>
                         </a>
