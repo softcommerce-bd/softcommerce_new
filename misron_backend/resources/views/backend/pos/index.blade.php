@@ -51,6 +51,10 @@
                         </div>
                     </div>
                     <div class="aiz-pos-product-list c-scrollbar-light">
+                        <style>
+                            /* small phones: two product cards per row instead of 140 px cards that push the page sideways */
+                            @media (max-width: 380px) { #product-list > div { width: calc(50% - 1rem) !important; } }
+                        </style>
                         <div class="d-flex flex-wrap justify-content-center" id="product-list">
 
                         </div>

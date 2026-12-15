@@ -68,6 +68,7 @@
 </div>
 
 <style>
+    .dashboard-container canvas { max-width: 100%; }
     .snap { margin: 6px 8px 18px; }
     .snap-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .snap-title { font-size: 18px; font-weight: 700; margin: 0; color: var(--ui-text, #16120e); }
@@ -96,8 +97,9 @@
 
     /* info tooltip: pure CSS, works on hover, keyboard focus and tap */
     .snap-info { position: relative; display: inline-block; margin-left: 3px; cursor: help; color: #fa7319; font-size: 13px; outline: none; }
-    .snap-info::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 220px; padding: 9px 11px; border-radius: 10px; background: #1b1713; color: #f6f1ea; font-size: 12px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transition: opacity .15s; z-index: 30; pointer-events: none; white-space: normal; }
-    .snap-info:hover::after, .snap-info:focus::after { opacity: 1; visibility: visible; }
+    /* display:none (not just invisible) so a hidden tooltip never widens the page and causes sideways scrolling on phones */
+    .snap-info::after { content: attr(data-tip); display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 220px; max-width: 68vw; padding: 9px 11px; border-radius: 10px; background: #1b1713; color: #f6f1ea; font-size: 12px; font-weight: 500; line-height: 1.4; text-align: left; box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .5); z-index: 30; pointer-events: none; white-space: normal; }
+    .snap-info:hover::after, .snap-info:focus::after { display: block; }
     .snap-card:nth-child(4n+1) .snap-info::after { left: 0; transform: none; }
     .snap-card:nth-child(4n) .snap-info::after { left: auto; right: 0; transform: none; }
     @media (max-width: 1199px) { .snap-card:nth-child(odd) .snap-info::after { left: 0; transform: none; right: auto; } .snap-card:nth-child(even) .snap-info::after { left: auto; right: 0; transform: none; } }

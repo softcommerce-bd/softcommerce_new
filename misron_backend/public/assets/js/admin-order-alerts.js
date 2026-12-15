@@ -27,8 +27,14 @@
         setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.remove(); }, 400); }, 9000);
     }
     var css = document.createElement('style');
-    css.textContent = '.oa-toast{position:fixed;right:16px;top:70px;z-index:99999;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:14px;background:#1b1713;color:#fff;text-decoration:none;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);border-left:4px solid #fa7319;transform:translateX(130%);transition:transform .35s ease;max-width:calc(100vw - 32px)}.oa-toast.show{transform:none}.oa-toast:hover{color:#fff}.oa-pill{position:fixed;left:16px;bottom:16px;z-index:99998;border:0;border-radius:999px;padding:9px 15px;font:600 13px/1 Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#ff9a3c,#fa7319);box-shadow:0 10px 24px -8px rgba(250,115,25,.8);cursor:pointer}.oa-pill.quiet{background:#1b1713;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);opacity:.85}';
+    css.textContent = '.oa-toast{position:fixed;right:16px;top:70px;z-index:99999;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:14px;background:#1b1713;color:#fff;text-decoration:none;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);border-left:4px solid #fa7319;transform:translateX(130%);transition:transform .35s ease;max-width:calc(100vw - 32px)}.oa-toast.show{transform:none}.oa-toast:hover{color:#fff}.oa-pill{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99998;border:0;border-radius:999px;padding:9px 15px;font:600 13px/1 Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#ff9a3c,#fa7319);box-shadow:0 10px 24px -8px rgba(250,115,25,.8);cursor:pointer}.oa-pill.quiet{background:#1b1713;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);opacity:.85}';
+    css.textContent += '@media (max-width:575px){.oa-toast{left:12px;right:12px;top:64px;max-width:none}'
+        // the bell menu is wider than a small phone: pin it to the screen edges and let its list scroll inside
+        + '.aiz-topbar-item .dropdown-menu.dropdown-menu-xl{position:fixed!important;left:8px!important;right:8px!important;top:58px!important;width:auto!important;min-width:0!important;max-width:none!important;transform:none!important;margin:0!important}'
+        + '.aiz-topbar-item .dropdown-menu-xl .notifications .tab-content{max-height:62vh!important;height:auto!important}'
+        + '.aiz-topbar-item .dropdown-menu-xl .nav-tabs .nav-link{padding:.6rem .4rem;font-size:13px}}';
     document.head.appendChild(css);
+    if (document.getElementById('sqp-bar')) { var lift = document.createElement('style'); lift.textContent = '.oa-pill{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}'; document.head.appendChild(lift); }
 
     // ---- bell ----
     function bell(d) {

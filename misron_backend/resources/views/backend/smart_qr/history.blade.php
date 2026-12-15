@@ -17,6 +17,7 @@
             </select>
         </form>
         <div class="card-body">
+            <div class="table-responsive" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
             <table class="table aiz-table mb-0">
                 <thead><tr><th>{{ translate('When') }}</th><th>{{ translate('Action') }}</th><th>{{ translate('Product') }}</th><th class="text-center">{{ translate('Labels') }}</th><th>{{ translate('By') }}</th></tr></thead>
                 <tbody>
@@ -33,6 +34,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
             <div class="aiz-pagination mt-3">{{ $logs->links() }}</div>
         </div>
     </div>
