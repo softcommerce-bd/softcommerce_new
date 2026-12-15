@@ -221,12 +221,12 @@ class QrCodeService
         $price = $stock ? CartUtility::get_price($product, $stock, 1) : $product->unit_price;
 
         return [
-            'name' => self::smartTruncate((string) $product->getTranslation('name'), 34),
+            'name' => self::smartTruncate((string) $product->getTranslation('name'), 30),
             'variant' => $stock && $stock->variant ? self::smartTruncate(str_replace('-', ' / ', $stock->variant), 18) : '',
             'sku' => (string) ($stock->sku ?? '') !== '' ? (string) $stock->sku : ('P' . $product->id),
             'price' => single_price($price),
             'payload' => $this->payload($qr->qr_token),
-            'svg' => $this->svg($this->payload($qr->qr_token)),
+            'svg' => $this->svg($this->payload($qr->qr_token), 0),
         ];
     }
 

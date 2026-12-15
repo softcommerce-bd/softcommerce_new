@@ -1143,7 +1143,7 @@ public static function orderStore($data)
 
                 DB::commit();
 
-                return array('success' => 1, 'message' => translate('Order Completed Successfully.'));
+                return array('success' => 1, 'message' => translate('Order Completed Successfully.'), 'order_id' => $order->id);
             } else {
                 DB::rollBack();
                 app(StockLedger::class)->release($stockTake);

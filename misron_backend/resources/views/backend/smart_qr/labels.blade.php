@@ -14,21 +14,23 @@
         html, body { margin: 0; padding: 0; background: #fff; }
         body { font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
+        /* 38 x 25 mm, 1.5 mm margin on every side. Left: QR (14.5 mm = 29 whole modules of 0.5 mm = 4 dots at 203 dpi). Right: text column. */
         .label {
-            width: 38mm; height: 25mm; padding: 1.3mm 1.4mm; background: #fff; color: #000; overflow: hidden;
-            display: flex; align-items: stretch; gap: 1.2mm;
+            width: 38mm; height: 25mm; padding: 1.5mm; background: #fff; color: #000; overflow: hidden; position: relative;
+            display: flex; align-items: stretch; gap: 2mm;
             page-break-after: always; break-after: page;
+            font-family: Arial, Helvetica, "Noto Sans Bengali", "Nirmala UI", "Kalpurush", "SolaimanLipi", sans-serif;
         }
         .label:last-child { page-break-after: auto; break-after: auto; }
-        /* One module = 0.5 mm = 4 dots at 203 dpi (5.9 at 300 dpi). The box includes a 2-module quiet zone; the label margin adds more. */
         .qr { flex: 0 0 {{ $qrMm }}mm; width: {{ $qrMm }}mm; height: {{ $qrMm }}mm; align-self: center; }
         .qr svg { display: block; width: 100%; height: 100%; }
-        .info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
-        .name { font-size: 5.6pt; font-weight: 700; line-height: 1.14; max-height: 3.42em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
-        .meta { font-size: 4.6pt; line-height: 1.2; margin-top: .3mm; }
-        .meta .sku { font-family: "Courier New", monospace; letter-spacing: .02em; }
-        .price { font-size: 9.2pt; font-weight: 800; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
-        .brand { font-size: 3.3pt; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+        .top, .bottom { min-width: 0; }
+        .name { font-size: 7pt; font-weight: 700; line-height: 1.2; max-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+        .sku, .variant { display: block; font-size: 6.5pt; line-height: 1.25; color: #3c3c3c; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sku { margin-top: .5mm; }
+        .price { display: block; font-size: 14pt; font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; }
+        .brand { display: block; margin-top: .9mm; font-size: 5.5pt; font-weight: 600; letter-spacing: .12em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; overflow: hidden; color: #222; }
 
         /* ---- screen only: a toolbar and an enlarged preview ---- */
         .toolbar, .note { display: none; }
@@ -66,16 +68,15 @@
                     @if ($label['disabled'])<span class="off">{{ translate('DISABLED') }}</span>@endif
                     <div class="qr">{!! $label['svg'] !!}</div>
                     <div class="info">
-                        <div>
+                        <div class="top">
                             <div class="name">{{ $label['name'] }}</div>
-                            <div class="meta">
-                                @if ($label['variant'] !== '')<div>{{ $label['variant'] }}</div>@endif
-                                <div class="sku">{{ $label['sku'] }}</div>
-                            </div>
+                            <span class="sku fit" data-min="4.8">{{ $label['sku'] }}</span>
+                            @if ($label['variant'] !== '')<span class="variant">{{ $label['variant'] }}</span>@endif
                         </div>
-                        <div>
-                            <div class="price">{{ $label['price'] }}</div>
-                            <div class="brand">SoftCommerce</div>
+                        <div class="bottom">
+                            @php($len = max(1, mb_strlen($label['price'])))
+                            <span class="price fit" data-min="8" style="font-size: {{ number_format(max(8, min(14, 18.5 / ($len * 0.2046))), 1) }}pt">{{ $label['price'] }}</span>
+                            @if ($brand !== '')<span class="brand fit" data-min="4" data-brand="1">{{ $brand }}</span>@endif
                         </div>
                     </div>
                 </div>
@@ -87,6 +88,32 @@
         (function () {
             var items = @json(collect($labels)->mapWithKeys(fn ($l) => [$l['qr_id'] => $l['copies']]));
             var logged = false;
+            // Shrinks text that would not fit the 18.5 mm column (long SKU, big price, long system name). Brand first tightens its letter spacing.
+            function fit() {
+                document.querySelectorAll('.fit').forEach(function (el) {
+                    var size = parseFloat(getComputedStyle(el).fontSize) * 0.75, min = parseFloat(el.dataset.min) || 4, ls = 0.12;
+                    el.style.fontSize = ''; el.style.letterSpacing = '';
+                    size = parseFloat(getComputedStyle(el).fontSize) * 0.75;
+                    var guard = 120, wrapped = false;
+                    el.style.whiteSpace = ''; el.style.display = ''; el.style.webkitLineClamp = ''; el.style.maxHeight = '';
+                    function over() { return wrapped ? el.scrollHeight > el.clientHeight + 0.5 : el.scrollWidth > el.clientWidth + 0.5; }
+                    while (over() && guard-- > 0) {
+                        if (el.dataset.brand && ls > 0.02) { ls -= 0.02; el.style.letterSpacing = ls + 'em'; continue; }
+                        if (el.dataset.brand && !wrapped && size <= 4.8) {
+                            // a very long System Name: two short lines instead of unreadably small type
+                            wrapped = true; size = 5; el.style.fontSize = '5pt'; el.style.letterSpacing = '.06em'; el.style.whiteSpace = 'normal';
+                            el.style.display = '-webkit-box'; el.style.webkitBoxOrient = 'vertical'; el.style.webkitLineClamp = '2'; el.style.maxHeight = '2.4em'; el.style.lineHeight = '1.2'; continue;
+                        }
+                        if (size <= min) break;
+                        size -= 0.2; el.style.fontSize = size + 'pt';
+                    }
+                });
+            }
+            fit();
+            window.addEventListener('load', fit);
+            window.addEventListener('beforeprint', fit);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
             // The print is written to the history once per opening of the print dialog.
             function logPrint() {
                 if (logged) return; logged = true;

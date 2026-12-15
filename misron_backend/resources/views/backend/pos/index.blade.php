@@ -363,6 +363,11 @@
                             <i class="fa fa-check-circle me-1"></i>
                             {{ translate('Place Order') }}
                         </button>
+                        <button type="button" id="complete-print-btn" onclick="validateAndSubmitOrder(true)"
+                            class="btn btn-success btn-lg w-100 px-4 mt-2">
+                            <i class="fa fa-print me-1"></i>
+                            {{ translate('Complete & Print') }}
+                        </button>
                     </div>
 
                 </div>
@@ -1003,7 +1008,13 @@
         // }
 
         // Validate and submit order
-        function validateAndSubmitOrder() {
+        var posPrintWin = null;
+        function closePrintWin() { try { if (posPrintWin) posPrintWin.close(); } catch (e) {} posPrintWin = null; }
+
+        function validateAndSubmitOrder(printAfter) {
+            printAfter = printAfter === true;
+            // Open the print tab now (inside the click) so the browser does not block it; it is pointed at the invoice after the sale.
+            posPrintWin = printAfter ? window.open("about:blank", "_blank") : null;
             let grandTotal = getGrandTotal();
             let totalPayment = calculateTotalPayment();
             let totalDue = grandTotal - totalPayment;
@@ -1012,7 +1023,9 @@
             if (totalPayment == 0 && totalDue > 0) {
                 if (confirm('No payment received. This will be treated as Cash on Delivery. Total due: ' + formatCurrency(
                         totalDue) + '. Do you want to proceed?')) {
-                    submitOrderWithPayments();
+                    submitOrderWithPayments(printAfter);
+                } else {
+                    closePrintWin();
                 }
                 return;
             }
@@ -1020,15 +1033,19 @@
             if (totalPayment > 0 && totalDue > 0) {
                 if (confirm('Total due amount is ' + formatCurrency(totalDue) +
                         '. Do you want to proceed with partial payment?')) {
-                    submitOrderWithPayments();
+                    submitOrderWithPayments(printAfter);
+                } else {
+                    closePrintWin();
                 }
             } else if (totalPayment > 0 && totalDue == 0) {
-                submitOrderWithPayments();
+                submitOrderWithPayments(printAfter);
             } else if (totalPayment == 0 && totalDue == 0) {
                 AIZ.plugins.notify('danger', 'Cannot place order with zero amount');
+                closePrintWin();
                 return false;
             } else {
                 AIZ.plugins.notify('danger', 'Please enter payment amount');
+                closePrintWin();
                 return false;
             }
         }
@@ -1105,7 +1122,7 @@
         // }
 
         // Submit order with payment details
-        function submitOrderWithPayments() {
+        function submitOrderWithPayments(printAfter) {
             let user_id = $('select[name=user_id]').val();
             let shipping = $('input[name="shipping"]').val();
             let discount = $('input[name="discount"]').val();
@@ -1127,6 +1144,7 @@
                 (parseFloat(bank_amount) > 0 && !bank_account_id) ||
                 (parseFloat(mobile_amount) > 0 && !mobile_bank_account_id)) {
                 AIZ.plugins.notify('danger', 'Please select account for payment method');
+                closePrintWin();
                 return false;
             }
 
@@ -1137,6 +1155,7 @@
 
             if (totalPaymentValue > grandTotalValue) {
                 AIZ.plugins.notify('danger', 'Total payment cannot exceed grand total');
+                closePrintWin();
                 return false;
             }
 
@@ -1163,13 +1182,25 @@
             }, function(data) {
                 if (data.success == 1) {
                     AIZ.plugins.notify('success', data.message);
+                    var reloadDelay = 1500;
+                    if (printAfter && data.order_id) {
+                        // Complete & Print: show the POS invoice (same thermal invoice the order list uses).
+                        var url = '{{ route('admin.invoice.thermal_printer', ['order_id' => '__ID__']) }}'.replace('__ID__', data.order_id);
+                        if (posPrintWin && !posPrintWin.closed) { posPrintWin.location.href = url; posPrintWin = null; }
+                        else { window.open(url, '_blank'); }
+                        reloadDelay = 800;
+                    } else {
+                        closePrintWin();
+                    }
                     setTimeout(function() {
                         location.reload();
-                    }, 1500);
+                    }, reloadDelay);
                 } else {
+                    closePrintWin();
                     AIZ.plugins.notify('danger', data.message);
                 }
             }).fail(function(xhr) {
+                closePrintWin();
                 AIZ.plugins.notify('danger', 'An error occurred. Please try again.');
                 console.log(xhr.responseText);
             });

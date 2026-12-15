@@ -133,7 +133,8 @@ class QrCodeController extends Controller
         return view('backend.smart_qr.labels', [
             'labels' => $labels,
             'moduleMm' => 0.5,
-            'qrMm' => ($modules + 4) * 0.5,
+            'qrMm' => $modules * 0.5, // the symbol alone: the 1.5 mm label margin and the 2 mm gutter are its quiet zone
+            'brand' => trim((string) get_setting('site_name')), // existing System Name setting; empty hides the line
             'total' => array_sum(array_column($labels, 'copies')),
         ]);
     }

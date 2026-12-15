@@ -296,7 +296,8 @@ class SmartQrTest extends InventoryTestCase
         $code = $this->codeFor($product, $product->stocks->first(), $admin);
 
         $page = $this->actingAs($admin)->get(route('qrcodes.labels', ['items' => [$code->id => 2]]))->assertOk();
-        $page->assertSee('size: 38mm 25mm', false)->assertSee('TS-001-M')->assertSee('SoftCommerce')->assertSee('<svg', false);
+        $page->assertSee('size: 38mm 25mm', false)->assertSee('TS-001-M')->assertSee('<svg', false);
+        $page->assertSee('class="brand', false)->assertDontSee('SoftCommerce'); // branding is the configured System Name, never hardcoded
         $this->assertSame(2, substr_count($page->getContent(), 'class="label"'), 'two copies');
         $this->assertStringNotContainsString('Premium Cotton T-Shirt With A Very Long Descriptive Name', $page->getContent(), 'long names are truncated');
         $this->assertStringContainsString('…', $page->getContent());
@@ -412,6 +413,8 @@ class SmartQrTest extends InventoryTestCase
         $this->assertEquals(1, $ok->json('success'), json_encode($ok->json()));
         $this->assertSame(3, (int) ProductStock::where('product_id', $product->id)->value('qty'));
         $this->assertSame(1, \App\Models\Order::where('order_from', 'pos')->count());
+        // "Complete & Print" needs the new order's id from the unchanged Place Order response
+        $this->assertSame((int) \App\Models\Order::where('order_from', 'pos')->value('id'), (int) $ok->json('order_id'));
         $this->actingAs($admin)->getJson(route('smartqr.cart'))->assertJsonPath('cart.lines', 0);
     }
 
@@ -436,5 +439,34 @@ class SmartQrTest extends InventoryTestCase
         $page = $this->actingAs($this->owner)->get(route('smartqr.pos'));
         $page->assertOk()->assertSee('id="sqp"', false)->assertSee('smart-qr-pos.js', false);
         $this->actingAs($this->owner)->get(route('qrcodes.index'))->assertOk();
+    }
+
+    public function test_label_branding_follows_the_system_name_setting(): void
+    {
+        $product = $this->product(['name' => 'Alpha Tea 250g', 'unit_price' => 120], [['variant' => '', 'sku' => 'FRESH-12', 'qty' => 5, 'price' => 120]]);
+        $code = $this->codeFor($product, $product->stocks->first(), $this->owner);
+        $set = function (string $name) {
+            \Illuminate\Support\Facades\DB::table('business_settings')->updateOrInsert(['type' => 'site_name'], ['value' => $name]);
+            \Illuminate\Support\Facades\Cache::forget('business_settings');
+        };
+
+        $set('Mango Mart');
+        $this->actingAs($this->owner)->get(route('qrcodes.labels', ['items' => [$code->id => 1]]))->assertOk()->assertSee('Mango Mart')->assertDontSee('SoftCommerce');
+        $set('Blue Basket Ltd');
+        $this->actingAs($this->owner)->get(route('qrcodes.labels', ['items' => [$code->id => 1]]))->assertSee('Blue Basket Ltd')->assertDontSee('Mango Mart');
+        $set('');
+        $this->actingAs($this->owner)->get(route('qrcodes.labels', ['items' => [$code->id => 1]]))->assertOk()->assertDontSee('class="brand', false);
+        $set('');
+        $this->actingAs($this->owner)->get(route('qrcodes.labels', ['items' => [$code->id => 1]]))->assertOk()->assertDontSee('class="brand', false);
+        $this->assertSame($code->qr_token, $code->fresh()->qr_token);
+    }
+
+    public function test_pos_checkout_keeps_place_order_and_adds_complete_and_print(): void
+    {
+        $html = $this->actingAs($this->owner)->get(route('poin-of-sales.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('onclick="validateAndSubmitOrder()"', $html, 'Place Order is unchanged');
+        $this->assertStringContainsString('onclick="validateAndSubmitOrder(true)"', $html);
+        $this->assertStringContainsString('Complete &amp; Print', $html);
+        $this->assertStringContainsString(route('admin.invoice.thermal_printer', ['order_id' => '__ID__']), $html);
     }
 }
