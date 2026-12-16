@@ -280,9 +280,9 @@ $(document).ready(function() {
                     alert('❌ Error: Could not generate labels.');
                 }
             },
-            error: function() {
+            error: function(xhr) {
                 $('#labels_preview').html('<i class="fas fa-eye mr-2"></i> Preview & Print').prop('disabled', false);
-                alert('❌ Server error. Please try again.');
+                alert('❌ ' + ((xhr.responseJSON && xhr.responseJSON.message) || 'Server error. Please try again.'));
             }
         });
     });

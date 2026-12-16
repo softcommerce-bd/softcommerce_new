@@ -37,145 +37,109 @@ class BarcodeController extends Controller
 
     //     return $output;
     // }
-      public function search(Request $request)
-{
-    $query = $request->input('query');
-    $keyword = trim($query);
+    public function search(Request $request)
+    {
+        $keyword = trim((string) $request->input('query'));
+        if ($keyword === '') {
+            return '';
+        }
 
-    if (is_numeric($keyword)) {
-        // Search by exact product ID, name, or barcode
-        $products = Product::where(function ($q) use ($keyword) {
-            $q->where('id', $keyword)
-              ->orWhere('name', 'like', '%' . $keyword . '%')
-              ->orWhere('barcode', $keyword);
-        })->get();
-    } else {
-        // Search by name or barcode only
-        $products = Product::where(function ($q) use ($keyword) {
-            $q->where('name', 'like', '%' . $keyword . '%')
-              ->orWhere('barcode', $keyword);
-        })->get();
+        $like = '%' . addcslashes($keyword, '\\%_') . '%';
+        $products = Product::where(function ($q) use ($keyword, $like) {
+            $q->where('name', 'like', $like)->orWhere('barcode', $keyword);
+            if (ctype_digit($keyword)) {
+                $q->orWhere('id', (int) $keyword);
+            }
+        })->orderBy('name')->limit(30)->get();
+
+        $output = '';
+        foreach ($products as $product) {
+            $payload = json_encode([
+                'id' => $product->id,
+                'product_id' => $product->id,
+                'name' => $product->name,
+                'barcode' => $product->barcode ?? $product->id,
+                'unit_price' => $product->unit_price,
+                'discount' => $product->discount,
+                'discount_type' => $product->discount_type,
+                'discount_start_date' => $product->discount_start_date,
+                'discount_end_date' => $product->discount_end_date,
+            ]);
+            $output .= '<div class="search-result-item" data-product="' . e($payload) . '">'
+                . '<strong>#' . (int) $product->id . '</strong> - ' . e($product->name) . '</div>';
+        }
+
+        return $output;
     }
-
-    $output = '';
-    foreach ($products as $product) {
-        $output .= '<div class="search-result-item" data-product="' . htmlspecialchars(json_encode([
-            'id' => $product->id,
-            'product_id' => $product->id,
-            'name' => $product->name,
-            'barcode' => $product->barcode ?? $product->id,
-            'unit_price' => $product->unit_price,
-            'discount' => $product->discount,
-            'discount_type' => $product->discount_type,
-            'discount_start_date' => $product->discount_start_date,
-            'discount_end_date' => $product->discount_end_date
-        ])) . '">';
-        $output .= '<strong>#' . $product->id . '</strong> - ' . $product->name;
-        $output .= '</div>';
-    }
-
-    return $output;
-}
 
     public function generate(Request $request)
     {
-        $products = $request->input('products');
-        $barcodeSetting = $request->input('barcode_setting');
+        $data = $request->validate([
+            'products' => 'required|array|min:1|max:200',
+            'products.*.id' => 'required|integer',
+            'products.*.quantity' => 'required|integer|min:1|max:500',
+            'barcode_setting' => 'nullable|in:1,2,3,4,5,6',
+        ]);
 
+        $barcodeSetting = $data['barcode_setting'] ?? '1';
         $pageSize = $this->getPageSize($barcodeSetting);
         $isContinuousRoll = ($barcodeSetting == '6');
 
-        $barcodeHtml = '';
+        // Name, barcode and prices come from the product itself, never from what the browser sent.
+        $quantities = [];
+        foreach ($data['products'] as $row) {
+            $quantities[(int) $row['id']] = ($quantities[(int) $row['id']] ?? 0) + (int) $row['quantity'];
+        }
+        if (array_sum($quantities) > 3000) {
+            return response()->json(['message' => 'Too many labels at once (maximum 3000).', 'errors' => ['products' => ['Too many labels at once (maximum 3000).']]], 422);
+        }
+        $found = Product::whereIn('id', array_keys($quantities))->get()->keyBy('id');
 
-      if ($isContinuousRoll) {
-        // Continuous roll - EXACT ONE PAGE PER LABEL
-        foreach ($products as $productData) {
-            $unitPrice = (float) $productData['unit_price'];
-            $discountedPrice = $this->calculateDiscountedPrice($productData);
-            
-            for ($i = 0; $i < $productData['quantity']; $i++) {
-                // Each label in its own page div
-                $barcodeHtml .= '
-                <div class="continuous-roll-page" style="
-                    width: 31.75mm;
-                    height: 25.4mm;
-                    margin: 0;
-                    padding: 0px;
-                    page-break-after: always;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                ">
-                    ' . $this->generateBarcode(
-                        $productData['id'],
-                        $productData['name'],
-                        $productData['barcode'],
-                        $unitPrice,
-                        $discountedPrice,
-                        $isContinuousRoll
-                    ) . '
-                </div>';
+        $labels = []; // one entry per label, in the order requested
+        foreach ($quantities as $id => $qty) {
+            $product = $found->get($id);
+            if (!$product) {
+                continue;
+            }
+            $info = [
+                'id' => $product->id, 'name' => $product->name, 'barcode' => $product->barcode,
+                'unit_price' => (float) $product->unit_price, 'discount' => $product->discount, 'discount_type' => $product->discount_type,
+                'discount_start_date' => $product->discount_start_date, 'discount_end_date' => $product->discount_end_date,
+            ];
+            $info['discounted'] = $this->calculateDiscountedPrice($info);
+            for ($i = 0; $i < $qty; $i++) {
+                $labels[] = $info;
             }
         }
-    } else {
-            // Sheet paper format
-            $labelsPerSheet = $pageSize['labels_per_sheet'];
-            $totalLabels = array_sum(array_column($products, 'quantity'));
-            $pages = ceil($totalLabels / $labelsPerSheet);
 
-            // Determine layout
-            if ($labelsPerSheet <= 20) {
-                $columns = 2;
-            } elseif ($labelsPerSheet <= 30) {
-                $columns = 3;
-            } elseif ($labelsPerSheet <= 40) {
-                $columns = 4;
-            } else {
-                $columns = 5;
+        if (!$labels) {
+            return response()->json(['message' => 'No valid products selected.', 'errors' => ['products' => ['No valid products selected.']]], 422);
+        }
+
+        $barcodeHtml = '';
+        $make = fn (array $l) => $this->generateBarcode($l['id'], $l['name'], $l['barcode'], $l['unit_price'], $l['discounted'], $isContinuousRoll);
+
+        if ($isContinuousRoll) {
+            // Continuous roll: exactly one page per label
+            foreach ($labels as $l) {
+                $barcodeHtml .= '<div class="continuous-roll-page" style="width: 31.75mm; height: 25.4mm; margin: 0; padding: 0; page-break-after: always; display: flex; align-items: center; justify-content: center;">'
+                    . $make($l) . '</div>';
             }
-
-            $rows = ceil($labelsPerSheet / $columns);
-
-            for ($page = 0; $page < $pages; $page++) {
-                $barcodeHtml .= '<div class="barcode-page sheet-page">';
-                $barcodeHtml .= '<div class="barcode-print-wrapper">';
-
-                $labelsOnPage = min($labelsPerSheet, $totalLabels - ($page * $labelsPerSheet));
-
-                // Generate labels for this page
-                $labelsGenerated = 0;
-                foreach ($products as $productData) {
-                    // Calculate discounted price for this product
-                    $unitPrice = (float) $productData['unit_price'];
-                    $discountedPrice = $this->calculateDiscountedPrice($productData);
-                    
-                    for ($q = 0; $q < $productData['quantity']; $q++) {
-                        if ($labelsGenerated >= $labelsOnPage) {
-                            break 2;
-                        }
-
-                        $barcodeHtml .= $this->generateBarcode(
-                            $productData['id'],
-                            $productData['name'],
-                            $productData['barcode'],
-                            $unitPrice,
-                            $discountedPrice,
-                            $isContinuousRoll
-                        );
-
-                        $labelsGenerated++;
-                    }
+        } else {
+            // Sheets: labels fill page after page in the order requested
+            foreach (array_chunk($labels, $pageSize['labels_per_sheet']) as $pageLabels) {
+                $barcodeHtml .= '<div class="barcode-page sheet-page"><div class="barcode-print-wrapper">';
+                foreach ($pageLabels as $l) {
+                    $barcodeHtml .= $make($l);
                 }
-
-                $barcodeHtml .= '</div>';
-                $barcodeHtml .= '</div>';
+                $barcodeHtml .= '</div></div>';
             }
         }
 
         return response()->json([
             'html' => $barcodeHtml,
             'labelsPerSheet' => $isContinuousRoll ? 1 : $pageSize['labels_per_sheet'],
-            'isContinuousRoll' => $isContinuousRoll
+            'isContinuousRoll' => $isContinuousRoll,
         ]);
     }
 
@@ -202,10 +166,10 @@ class BarcodeController extends Controller
             
             if ($isDiscountActive) {
                 if ($discountType == 'percent') {
-                    return $unitPrice - ($unitPrice * $discount / 100);
+                    return max(0.0, $unitPrice - ($unitPrice * $discount / 100));
                 } else {
                     // amount discount
-                    return $unitPrice - $discount;
+                    return max(0.0, $unitPrice - $discount);
                 }
             }
         }
@@ -233,7 +197,7 @@ class BarcodeController extends Controller
     
         // Format prices
         $unitPrice = (float) $unitPrice;
-        $discountedPrice = $discountedPrice ? (float) $discountedPrice : $unitPrice;
+        $discountedPrice = $discountedPrice !== null ? (float) $discountedPrice : $unitPrice;
         $hasDiscount = $discountedPrice < $unitPrice;
         $siteName = get_setting('site_name') ?? config('app.name', 'STORE');
     
@@ -270,7 +234,7 @@ class BarcodeController extends Controller
     
             return '
                 <div style="
-                    width: 32.75mm;
+                    width: 31.75mm;
                     height: 25.4mm;
                     padding: 3.5mm .5mm;
                     box-sizing: border-box;
